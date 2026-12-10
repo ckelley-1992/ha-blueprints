@@ -65,13 +65,21 @@ units:
     uses: 0.95 gal/h
     icon: mdi:water-boiler
 
+  # Ducane/Allied 4AC13L24P-10A, 2 tons, 13 SEER, R-410A, made in 2017. The spec
+  # sheet gives 22,800 BTU/h at 11 EER = 2.07 kW, and 2.06 kW in its 95 F table.
+  # EER counts the indoor blower, so the air handler in the attic is included.
+  # Plate: 208/230 V, compressor RLA 10.7 A, fan FLA 0.7 A.
   - name: Central AC
     thermostat: climate.hallway_hallway_thermostat
     counts: [cooling]
     fuel: electricity
-    uses: kW
+    uses: 2.1 kW
     icon: mdi:snowflake
 
+  # Toshiba PX0611CWRU portable, 10,000 BTU/h (6,000 SACC), CEER 6.5.
+  # SACC / CEER = 0.92 kW on average while cooling. The plate's 115 V x 11.0 A is
+  # the most it can draw, 1.27 kW.
+  #
   # The Midea integration works out the action from the compressor speed. It
   # reports none in auto mode while the compressor runs, or if the unit doesn't
   # send compressor data, so then any mode but off and fan counts as running.
@@ -80,5 +88,5 @@ units:
     counts: [cooling, drying, heating, defrosting]
     if_no_action: running
     fuel: electricity
-    uses: kW
+    uses: 0.92 kW
     icon: mdi:air-conditioner

@@ -178,7 +178,7 @@ Counts how long each unit is really calling and what that costs. The equipment i
 
 **Heating & Cooling** then shows up in the sidebar. Counting starts now; earlier run time can't be recovered.
 
-**2. Enter your prices and usage** at the bottom of the dashboard. Hours count without them, but cost stays 0. A change applies from then on and never rewrites past cost, so enter them early. Numbers given in `units.yaml` (Garage Heater, boiler and pellet stove) are filled in when HA starts, but only where the box is 0.
+**2. Enter your prices and usage** at the bottom of the dashboard. Hours count without them, but cost stays 0. A change applies from then on and never rewrites past cost, so enter them early. The usage numbers in `units.yaml` are filled in when HA starts, but only where the box is 0.
 
 | Setting | Start with |
 |---|---|
@@ -189,8 +189,8 @@ Counts how long each unit is really calling and what that costs. The equipment i
 | Boiler | 0.95 gal/h. Weil-McLain's rating for a Gold size 3 (115,000 BTU/h) with a Beckett AFG, 0.85 × 45° B nozzle and 140 PSI. My replacement gun has the same nozzle and pressure |
 | Pellet stove | 2.38 lb/h for my Enviro EF5 on heat level 2 (see below). Change it when you change the level; cost so far stays put |
 | Pellet stove, after a call | 1.85 lb/h, its low setting |
-| Central AC | Condenser plus air handler: volts × running amps ÷ 1000 |
-| Shed AC | Rated kW |
+| Central AC | 2.1 kW, for the condenser and the attic air handler together. The spec sheet for my 4AC13L24P-10 gives 22,800 BTU/h at 11 EER, and 22,800 ÷ 11 ÷ 1000 = 2.07. The plate's amps give 2.6, which is too high: they are for sizing the wiring |
+| Shed AC | 0.92 kW. My Toshiba PX0611CWRU's label gives 6,000 BTU/h (SACC) at 6.5 CEER, and 6,000 ÷ 6.5 ÷ 1000 = 0.92 |
 
 **Pick the periods.** The date picker at the top sets the charts and each unit's large **Hours** and **Cost**. **Totals**, further down, has its own. Set it to **This month** or **This year** once and that browser or phone remembers it.
 
@@ -211,6 +211,8 @@ Counts how long each unit is really calling and what that costs. The equipment i
   | 5 (high) | 3.95 (published) | 32,390 |
 
   Levels 2 to 4 are evenly spaced between the two published figures, so they are the ones to check. Enviro's [service manual](https://enviro.com/custom_content/docs/manuals/C-12145%20Instruction%20PELLET%20Service%20Manual.pdf) (table 3) times the auger at uneven steps, which would put level 2 nearer 2.2. A timed bag settles it.
+- **Central AC:** on a hot day with other big loads off, read the electric meter before and after 30 minutes of steady cooling, then again for 30 minutes with the AC off. The difference in kWh, doubled, is the kW, attic blower included.
+- **Shed AC:** an energy-monitoring plug rated for at least 15 A shows the real kW.
 - **Hot water:** the tankless coil's oil isn't counted, because no thermostat calls for it. To check that it's small, compare two fills in summer: every gallon then is hot water and keeping the boiler warm. If it isn't small, subtract that many gallons per day before working out the boiler's usage.
 
 **Changing the equipment.** Edit `hvac/units.yaml`, run `hvac/generate.py`, commit all three files and push, then update HA as below and restart.
@@ -235,7 +237,6 @@ lovelace:
 - Time while HA is restarting, or while a thermostat is offline, isn't counted.
 - If Google stops sending updates during a call, a unit can look stuck on. **Calling** shows how long it has been running.
 - The pellet stove's thermostat switch is on Auto/Off, so after a call it burns on low for 30 minutes and then shuts down. That adds to its cost but not its hours. If heat is called again sooner, only the minutes spent on low are added, and it goes back to the full rate. If you move the switch to High/Low, this no longer fits: it then stays on low until the next call.
-- The shed AC's compressor changes speed, so its cost at rated kW reads high.
 
 ## Garage door (Apple Home): recommendation
 HA can't tell your Apple Home door automation apart from you pressing the switch. If Apple Home turns the garage light on before HA's motion does, HA treats it as manual and leaves it on. Motion already fires as the door opens, so **removing the light from the Apple Home door automation** lets HA handle it consistently.

@@ -106,6 +106,10 @@ automation:
               value: 1.85
             - entity: input_number.hvac_uses_boiler_gal_h
               value: 0.95
+            - entity: input_number.hvac_uses_central_ac_kw
+              value: 2.1
+            - entity: input_number.hvac_uses_shed_ac_kw
+              value: 0.92
           sequence:
             - if: "{{ states(repeat.item.entity) | float(0) == 0 }}"
               then:
