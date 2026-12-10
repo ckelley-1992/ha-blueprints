@@ -31,7 +31,7 @@ fuels:
 #   after_call: {minutes: 30, uses: 1.4 lb/h}
 # It adds to the cost, not to the hours. A new call cuts it short.
 units:
-  - name: Space heater
+  - name: Garage Heater
     thermostat: climate.garage_garage_thermostat
     counts: [heating]
     fuel: electricity

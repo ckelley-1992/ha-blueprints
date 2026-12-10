@@ -46,8 +46,8 @@ views:
             grid_options:
               columns: 18
             entities:
-              - entity: sensor.space_heater_hours
-                name: Space heater
+              - entity: sensor.garage_heater_hours
+                name: Garage Heater
               - entity: sensor.pellet_stove_hours
                 name: Pellet stove
               - entity: sensor.boiler_hours
@@ -65,8 +65,8 @@ views:
             grid_options:
               columns: 18
             entities:
-              - entity: sensor.space_heater_cost
-                name: Space heater
+              - entity: sensor.garage_heater_cost
+                name: Garage Heater
               - entity: sensor.pellet_stove_cost
                 name: Pellet stove
               - entity: sensor.boiler_cost
@@ -76,14 +76,14 @@ views:
               - entity: sensor.shed_ac_cost
                 name: Shed AC
 
-      # ---------------- Space heater ----------------
+      # ---------------- Garage Heater ----------------
       - type: grid
         cards:
           - type: heading
-            heading: Space heater
+            heading: Garage Heater
             icon: mdi:radiator
           - type: tile
-            entity: binary_sensor.space_heater_calling
+            entity: binary_sensor.garage_heater_calling
             name: Calling
             icon: mdi:radiator
             state_content:
@@ -92,21 +92,21 @@ views:
             grid_options:
               columns: full
           - type: tile
-            entity: sensor.space_heater_hours_today
+            entity: sensor.garage_heater_hours_today
             name: Hours today
             icon: mdi:timer-outline
           - type: tile
-            entity: sensor.space_heater_cost_rate
+            entity: sensor.garage_heater_cost_rate
             name: Cost right now
             icon: mdi:cash-clock
           - type: statistic
-            entity: sensor.space_heater_hours
+            entity: sensor.garage_heater_hours
             name: Hours
             icon: mdi:timer-outline
             stat_type: change
             period: energy_date_selection
           - type: statistic
-            entity: sensor.space_heater_cost
+            entity: sensor.garage_heater_cost
             name: Cost
             icon: mdi:cash
             stat_type: change
@@ -289,8 +289,8 @@ views:
           - type: entities
             title: Usage while calling
             entities:
-              - entity: input_number.hvac_uses_space_heater_kw
-                name: Space heater
+              - entity: input_number.hvac_uses_garage_heater_kw
+                name: Garage Heater
               - entity: input_number.hvac_uses_pellet_stove_lb_h
                 name: Pellet stove
               - entity: input_number.hvac_uses_pellet_stove_after_call_lb_h
@@ -304,8 +304,8 @@ views:
           - type: entities
             title: Hours since install
             entities:
-              - entity: sensor.space_heater_hours
-                name: Space heater
+              - entity: sensor.garage_heater_hours
+                name: Garage Heater
               - entity: sensor.pellet_stove_hours
                 name: Pellet stove
               - entity: sensor.boiler_hours

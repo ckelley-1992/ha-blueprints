@@ -155,7 +155,7 @@ Counts how long each unit is really calling and what that costs. The equipment i
 
 | Unit | Follows | Counts while it reports |
 |---|---|---|
-| Space heater | `climate.garage_garage_thermostat` | heating |
+| Garage Heater | `climate.garage_garage_thermostat` | heating |
 | Pellet stove | `climate.basement_basement_thermostat` | heating |
 | Boiler | `climate.hallway_hallway_thermostat` | heating |
 | Central AC | `climate.hallway_hallway_thermostat` | cooling |
@@ -178,14 +178,14 @@ Counts how long each unit is really calling and what that costs. The equipment i
 
 **Heating & Cooling** then shows up in the sidebar. Counting starts now; earlier run time can't be recovered.
 
-**2. Enter your prices and usage** at the bottom of the dashboard. Hours count without them, but cost stays 0. A change applies from then on and never rewrites past cost, so enter them early. Numbers given in `units.yaml` (space heater, boiler and pellet stove) are filled in when HA starts, but only where the box is 0.
+**2. Enter your prices and usage** at the bottom of the dashboard. Hours count without them, but cost stays 0. A change applies from then on and never rewrites past cost, so enter them early. Numbers given in `units.yaml` (Garage Heater, boiler and pellet stove) are filled in when HA starts, but only where the box is 0.
 
 | Setting | Start with |
 |---|---|
-| Electricity | Total bill ÷ kWh used, so delivery charges are included |
+| Electricity | The bill's electric subtotal ÷ kWh used, which includes the connection fee. Leave out water, trash and storm water |
 | Oil | Price per gallon on the last delivery |
 | Pellets | Price per ton, delivered. To enter a price per bag or lb instead, change `priced_per` in `units.yaml` |
-| Space heater | 7 kW |
+| Garage Heater | 7 kW |
 | Boiler | 0.95 gal/h. Weil-McLain's rating for a Gold size 3 (115,000 BTU/h) with a Beckett AFG, 0.85 × 45° B nozzle and 140 PSI. My replacement gun has the same nozzle and pressure |
 | Pellet stove | 1.8 lb/h for my Enviro EF5 on heat level 2 (see below). Change it when you change the level; cost so far stays put |
 | Pellet stove, after a call | 1.4 lb/h, its low setting |

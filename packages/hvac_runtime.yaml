@@ -39,8 +39,8 @@ input_number:
     step: 0.01
     mode: box
     unit_of_measurement: USD/ton
-  hvac_uses_space_heater_kw:
-    name: Space heater usage
+  hvac_uses_garage_heater_kw:
+    name: Garage Heater usage
     icon: mdi:radiator
     min: 0
     max: 50
@@ -98,7 +98,7 @@ automation:
     actions:
       - repeat:
           for_each:
-            - entity: input_number.hvac_uses_space_heater_kw
+            - entity: input_number.hvac_uses_garage_heater_kw
               value: 7
             - entity: input_number.hvac_uses_pellet_stove_lb_h
               value: 1.8
@@ -121,9 +121,9 @@ template:
   # to. When a thermostat is offline the action is missing and the sensor goes
   # "unknown", so that time is not counted.
   - binary_sensor:
-      - name: Space heater calling
-        unique_id: hvac_space_heater_calling
-        default_entity_id: binary_sensor.space_heater_calling
+      - name: Garage Heater calling
+        unique_id: hvac_garage_heater_calling
+        default_entity_id: binary_sensor.garage_heater_calling
         device_class: running
         state: >-
           {% set action = state_attr('climate.garage_garage_thermostat', 'hvac_action') %}
@@ -176,12 +176,12 @@ template:
   # ---------------- 1 while running, 0 while not ----------------
   # The unit is "hours run per hour", so adding it up over time gives hours.
   - sensor:
-      - name: Space heater running
-        unique_id: hvac_space_heater_running
-        default_entity_id: sensor.space_heater_running
+      - name: Garage Heater running
+        unique_id: hvac_garage_heater_running
+        default_entity_id: sensor.garage_heater_running
         unit_of_measurement: h/h
-        availability: "{{ has_value('binary_sensor.space_heater_calling') }}"
-        state: "{{ is_state('binary_sensor.space_heater_calling', 'on') | int }}"
+        availability: "{{ has_value('binary_sensor.garage_heater_calling') }}"
+        state: "{{ is_state('binary_sensor.garage_heater_calling', 'on') | int }}"
       - name: Pellet stove running
         unique_id: hvac_pellet_stove_running
         default_entity_id: sensor.pellet_stove_running
@@ -210,15 +210,15 @@ template:
   # ---------------- What it costs right now ----------------
   - sensor:
       # kW at a price per kWh
-      - name: Space heater cost rate
-        unique_id: hvac_space_heater_cost_rate
-        default_entity_id: sensor.space_heater_cost_rate
+      - name: Garage Heater cost rate
+        unique_id: hvac_garage_heater_cost_rate
+        default_entity_id: sensor.garage_heater_cost_rate
         icon: mdi:cash-clock
         unit_of_measurement: USD/h
-        availability: "{{ has_value('sensor.space_heater_running') }}"
+        availability: "{{ has_value('sensor.garage_heater_running') }}"
         state: >-
-          {{ (states('sensor.space_heater_running') | float(0)
-              * states('input_number.hvac_uses_space_heater_kw') | float(0)
+          {{ (states('sensor.garage_heater_running') | float(0)
+              * states('input_number.hvac_uses_garage_heater_kw') | float(0)
               * states('input_number.hvac_price_electricity_per_kwh') | float(0)) | round(4) }}
       # lb/h at a price per ton
       - name: Pellet stove cost rate
@@ -278,7 +278,7 @@ template:
         unit_of_measurement: USD/h
         state: >-
           {{ [
-               'sensor.space_heater_cost_rate',
+               'sensor.garage_heater_cost_rate',
                'sensor.pellet_stove_cost_rate',
                'sensor.boiler_cost_rate',
                'sensor.central_ac_cost_rate',
@@ -290,9 +290,9 @@ template:
 # call is in progress, the totals move once a minute.
 sensor:
   - platform: integration
-    name: Space heater hours
-    unique_id: hvac_space_heater_hours
-    source: sensor.space_heater_running
+    name: Garage Heater hours
+    unique_id: hvac_garage_heater_hours
+    source: sensor.garage_heater_running
     device_class: duration
     method: left
     round: 2
@@ -330,9 +330,9 @@ sensor:
     round: 2
     max_sub_interval: "00:01:00"
   - platform: integration
-    name: Space heater cost
-    unique_id: hvac_space_heater_cost
-    source: sensor.space_heater_cost_rate
+    name: Garage Heater cost
+    unique_id: hvac_garage_heater_cost
+    source: sensor.garage_heater_cost_rate
     device_class: monetary
     method: left
     round: 2
@@ -380,10 +380,10 @@ sensor:
 
 # ---------------- Today's hours ----------------
 utility_meter:
-  space_heater_hours_today:
-    name: Space heater hours today
-    unique_id: hvac_space_heater_hours_today
-    source: sensor.space_heater_hours
+  garage_heater_hours_today:
+    name: Garage Heater hours today
+    unique_id: hvac_garage_heater_hours_today
+    source: sensor.garage_heater_hours
     cycle: daily
   pellet_stove_hours_today:
     name: Pellet stove hours today
