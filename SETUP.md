@@ -187,8 +187,8 @@ Counts how long each unit is really calling and what that costs. The equipment i
 | Pellets | Price per ton, delivered. To enter a price per bag or lb instead, change `priced_per` in `units.yaml` |
 | Garage Heater | 7 kW |
 | Boiler | 0.95 gal/h. Weil-McLain's rating for a Gold size 3 (115,000 BTU/h) with a Beckett AFG, 0.85 × 45° B nozzle and 140 PSI. My replacement gun has the same nozzle and pressure |
-| Pellet stove | 1.8 lb/h for my Enviro EF5 on heat level 2 (see below). Change it when you change the level; cost so far stays put |
-| Pellet stove, after a call | 1.4 lb/h, its low setting |
+| Pellet stove | 2.38 lb/h for my Enviro EF5 on heat level 2 (see below). Change it when you change the level; cost so far stays put |
+| Pellet stove, after a call | 1.85 lb/h, its low setting |
 | Central AC | Condenser plus air handler: volts × running amps ÷ 1000 |
 | Shed AC | Rated kW |
 
@@ -200,17 +200,17 @@ Counts how long each unit is really calling and what that costs. The equipment i
 - **Boiler:** at each fill, gallons delivered ÷ boiler hours since the last fill. The burner cycles off during long calls, so expect a number below 0.95. The most this nozzle can burn is about 1.01 gal/h, so anything above that means oil is going somewhere else, such as hot water.
 - **Pellet stove:** run it on one heat level with the thermostat calling the whole time. Fill the hopper to a mark, and later time how long one 40 lb bag takes to bring it back there. 40 ÷ hours is the lb/h: 20 hours is 2, 16 hours is 2.5.
 
-  The starting numbers come from Enviro's auger timing. The auger runs 3 seconds per cycle, so a level's share of the maximum is the level 5 cycle ÷ its own cycle:
+  The starting numbers come from this chart:
 
-  | Heat level | Cycle (green light to green light) | Share of maximum | lb/h |
-  |---|---|---|---|
-  | 1 (low) | 11.5 s | 35% | 1.4 |
-  | 2 | 9.06 s | 45% | 1.8 |
-  | 3 | 7.07 s | 58% | 2.3 |
-  | 4 | 5.09 s | 80% | 3.2 |
-  | 5 | 4.07 s | 100% | 3.95 |
+  | Heat level | Estimated lb/h | Estimated BTU/h input |
+  |---|---|---|
+  | 1 (low) | 1.85 (published) | 15,170 |
+  | 2 | 2.38 | 19,500 |
+  | 3 | 2.90 | 23,780 |
+  | 4 | 3.43 | 28,125 |
+  | 5 (high) | 3.95 (published) | 32,390 |
 
-  The 3.95 is the European Evolution's rated maximum, the only lb/h figure I found, taken as level 5. If a timed bag gives a different number, scale the rest by the same amount. The timing is from Enviro's [service manual](https://enviro.com/custom_content/docs/manuals/C-12145%20Instruction%20PELLET%20Service%20Manual.pdf), table 3, with the feed trim at its factory setting (4).
+  Levels 2 to 4 are evenly spaced between the two published figures, so they are the ones to check. Enviro's [service manual](https://enviro.com/custom_content/docs/manuals/C-12145%20Instruction%20PELLET%20Service%20Manual.pdf) (table 3) times the auger at uneven steps, which would put level 2 nearer 2.2. A timed bag settles it.
 - **Hot water:** the tankless coil's oil isn't counted, because no thermostat calls for it. To check that it's small, compare two fills in summer: every gallon then is hot water and keeping the boiler warm. If it isn't small, subtract that many gallons per day before working out the boiler's usage.
 
 **Changing the equipment.** Edit `hvac/units.yaml`, run `hvac/generate.py`, commit all three files and push, then update HA as below and restart.

@@ -39,7 +39,7 @@ Turns thermostats into hours run and dollars spent per unit, for equipment that 
 - **Real run time.** It counts while the thermostat reports heating or cooling, not while it is merely set to heat.
 - **Cost.** Hours × usage per hour × price. Prices and usage are editable in HA, and a change never rewrites past cost.
 - **Any period.** [`dashboards/hvac_runtime.yaml`](dashboards/hvac_runtime.yaml) has a date picker for a day, month, year or custom range. Its **Totals** section has a second one, so it can show the year while the top stays on today.
-- **Burning after a call.** For a pellet stove that idles down before it shuts off, `after_call: {minutes: 30, uses: 1.4 lb/h}` adds that fuel to the cost, unless the next call comes first.
+- **Burning after a call.** For a pellet stove that idles down before it shuts off, `after_call: {minutes: 30, uses: 1.85 lb/h}` adds that fuel to the cost, unless the next call comes first.
 
 | Fuel | Priced per | Usage in |
 |---|---|---|

@@ -101,9 +101,9 @@ automation:
             - entity: input_number.hvac_uses_garage_heater_kw
               value: 7
             - entity: input_number.hvac_uses_pellet_stove_lb_h
-              value: 1.8
+              value: 2.38
             - entity: input_number.hvac_uses_pellet_stove_after_call_lb_h
-              value: 1.4
+              value: 1.85
             - entity: input_number.hvac_uses_boiler_gal_h
               value: 0.95
           sequence:

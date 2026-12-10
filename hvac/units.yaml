@@ -28,7 +28,7 @@ fuels:
 # A number here is only a starting point. Change it on the dashboard any time.
 #
 # Optional, for a unit that keeps using fuel for a while when a call ends:
-#   after_call: {minutes: 30, uses: 1.4 lb/h}
+#   after_call: {minutes: 30, uses: 1.85 lb/h}
 # It adds to the cost, not to the hours. A new call cuts it short.
 units:
   - name: Garage Heater
@@ -39,10 +39,10 @@ units:
     icon: mdi:radiator
 
   # Enviro EF5 on heat level 2 of 5. With its thermostat switch on Auto/Off it
-  # burns on low for 30 minutes after a call, then shuts down. The lb/h are worked
-  # out in SETUP.md, section 8.
+  # burns on low for 30 minutes after a call, then shuts down. More in SETUP.md,
+  # section 8.
   #
-  # Burn rate by heat output setting, for reference:
+  # Burn rate by heat output setting:
   #   Setting         Estimated burn rate      Estimated BTU input
   #   Level 1 (Low)    1.85 lb/h (published)   ~15,170 BTU/h
   #   Level 2         ~2.38 lb/h               ~19,500 BTU/h
@@ -53,8 +53,8 @@ units:
     thermostat: climate.basement_basement_thermostat
     counts: [heating]
     fuel: pellets
-    uses: 1.8 lb/h
-    after_call: {minutes: 30, uses: 1.4 lb/h}
+    uses: 2.38 lb/h
+    after_call: {minutes: 30, uses: 1.85 lb/h}
     icon: mdi:fireplace
 
   # Weil-McLain's rating for a Gold size 3 with a 0.85 x 45 B nozzle at 140 PSI.
