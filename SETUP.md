@@ -112,6 +112,44 @@ Each light gets a dropdown that shows what made its last on or off:
 
 With a wall switch sensor set, pause counts only wall flips, so the HA app and Apple Home never count toward pausing. Without one, HA can't tell Apple Home from the wall switch, and both show as **Wall switch**.
 
+## 7. Motion Lights dashboard
+[`dashboards/motion_lights.yaml`](dashboards/motion_lights.yaml) shows one section per room:
+- the light, and what triggered its last on/off;
+- the wall switch;
+- the motion sensors;
+- "Held by motion" and the minimum on-time countdown, shown only while active;
+- the pause toggle;
+- a 24-hour history graph for the deck and driveway.
+
+Badges at the top appear only while a room's motion is paused.
+
+**1. Create the four dropdowns.** Use exactly these names, so the entity IDs match the dashboard. Each needs the options `Automation`, `Software` and `Wall switch`.
+
+| Helper name | Entity ID it creates |
+|---|---|
+| Deck Light Triggered By | `input_select.deck_light_triggered_by` |
+| Driveway Light Triggered By | `input_select.driveway_light_triggered_by` |
+| Garage Lights Triggered By | `input_select.garage_lights_triggered_by` |
+| Shed Light Triggered By | `input_select.shed_light_triggered_by` |
+
+**2. Set them in each room's motion automation** under **Dashboard status (optional)**:
+
+| Room | Triggered by | Wall switch sensor |
+|---|---|---|
+| Deck | Deck Light Triggered By | `binary_sensor.decklight_input_0_input` |
+| Garage | Garage Lights Triggered By | `binary_sensor.garagelights_input_0_input` (only once the garage Shelly is in Edge mode, see section 0) |
+| Driveway | Driveway Light Triggered By | leave empty (`binary_sensor.driveway_light_occupancy` is the RAB motion sensor, not a switch) |
+| Shed | Shed Light Triggered By | leave empty (no switch input exposed) |
+
+Without a wall switch sensor, Apple Home changes show as **Wall switch**.
+
+**3. Create the dashboard.**
+1. Go to Settings → Dashboards → **Add dashboard** → *New dashboard from scratch*, name it "Motion Lights", and show it in the sidebar.
+2. Open it, then go to **✎ → ⋮ → Raw configuration editor**.
+3. Replace everything with the file's contents and save. This editor is in the browser, so pasting works normally.
+
+**Not in the dashboard yet:** the driveway's ownership toggle and the garage's Eve occupancy sensor. Their entity IDs didn't come up in the search, and they can be added from the dashboard editor.
+
 ## Garage door (Apple Home): recommendation
 HA can't tell your Apple Home door automation apart from you pressing the switch. If Apple Home turns the garage light on before HA's motion does, HA treats it as manual and leaves it on. Motion already fires as the door opens, so **removing the light from the Apple Home door automation** lets HA handle it consistently.
 

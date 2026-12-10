@@ -1,0 +1,213 @@
+# Motion Lights dashboard. Paste into: dashboard → ✎ → ⋮ → Raw configuration editor.
+# Before pasting, create the four "... Triggered By" dropdown helpers (see SETUP.md, section 7).
+title: Motion Lights
+views:
+  - title: Motion Lights
+    path: motion-lights
+    icon: mdi:motion-sensor
+    type: sections
+    max_columns: 4
+    badges:
+      - type: entity
+        entity: input_boolean.deck_pause_override
+        name: Deck motion paused
+        icon: mdi:pause-circle
+        show_name: true
+        show_state: false
+        visibility:
+          - condition: state
+            entity: input_boolean.deck_pause_override
+            state: "on"
+      - type: entity
+        entity: input_boolean.garage_motion_automation_pause
+        name: Garage motion paused
+        icon: mdi:pause-circle
+        show_name: true
+        show_state: false
+        visibility:
+          - condition: state
+            entity: input_boolean.garage_motion_automation_pause
+            state: "on"
+    sections:
+      # ---------------- Deck ----------------
+      - type: grid
+        cards:
+          - type: heading
+            heading: Deck
+            icon: mdi:deck
+          - type: tile
+            entity: light.deck_light_deck_light
+            name: Deck light
+          - type: tile
+            entity: input_select.deck_light_triggered_by
+            name: Triggered by
+            icon: mdi:gesture-tap-button
+          - type: tile
+            entity: binary_sensor.decklight_input_0_input
+            name: Wall switch
+            icon: mdi:light-switch
+          - type: tile
+            entity: binary_sensor.deck_motion_combined
+            name: Motion
+          - type: tile
+            entity: input_boolean.deck_triggered_with_motion
+            name: Held by motion
+            icon: mdi:motion-sensor
+            icon_tap_action:
+              action: none
+            visibility:
+              - condition: state
+                entity: input_boolean.deck_triggered_with_motion
+                state: "on"
+          - type: tile
+            entity: timer.deck_motion_minimum_timer
+            name: Minimum on-time
+            visibility:
+              - condition: state
+                entity: timer.deck_motion_minimum_timer
+                state: active
+          - type: tile
+            entity: input_boolean.deck_pause_override
+            name: Motion paused
+            icon: mdi:pause-circle-outline
+          - type: tile
+            entity: light.deck_floodlights_deck
+            name: Floodlights
+          - type: history-graph
+            title: Last 24 hours
+            hours_to_show: 24
+            grid_options:
+              columns: full
+            entities:
+              - entity: binary_sensor.deck_motion_combined
+                name: Motion
+              - entity: binary_sensor.decklight_input_0_input
+                name: Wall switch
+              - entity: light.deck_light_deck_light
+                name: Deck light
+
+      # ---------------- Driveway ----------------
+      - type: grid
+        cards:
+          - type: heading
+            heading: Driveway
+            icon: mdi:driveway
+          - type: tile
+            entity: light.driveway_light
+            name: Driveway light
+          - type: tile
+            entity: input_select.driveway_light_triggered_by
+            name: Triggered by
+            icon: mdi:gesture-tap-button
+          - type: tile
+            entity: binary_sensor.driveway_motion_combined
+            name: Motion
+          - type: tile
+            entity: binary_sensor.driveway_light_occupancy
+            name: RAB sensor
+            icon: mdi:motion-sensor
+          - type: tile
+            entity: binary_sensor.yard_person_detected
+            name: Camera person
+          - type: tile
+            entity: timer.driveway_motion_min
+            name: Minimum on-time
+            visibility:
+              - condition: state
+                entity: timer.driveway_motion_min
+                state: active
+          - type: tile
+            entity: light.yard_floodlights_driveway
+            name: Floodlights
+          - type: history-graph
+            title: Last 24 hours
+            hours_to_show: 24
+            grid_options:
+              columns: full
+            entities:
+              - entity: binary_sensor.driveway_motion_combined
+                name: Motion (group)
+              - entity: binary_sensor.driveway_light_occupancy
+                name: RAB sensor
+              - entity: binary_sensor.yard_person_detected
+                name: Camera person
+              - entity: binary_sensor.yard_vehicle_detected
+                name: Camera vehicle
+              - entity: light.driveway_light
+                name: Driveway light
+
+      # ---------------- Garage ----------------
+      - type: grid
+        cards:
+          - type: heading
+            heading: Garage
+            icon: mdi:garage
+          - type: tile
+            entity: light.garage_lights_2
+            name: Garage lights
+          - type: tile
+            entity: input_select.garage_lights_triggered_by
+            name: Triggered by
+            icon: mdi:gesture-tap-button
+          - type: tile
+            entity: binary_sensor.garagelights_input_0_input
+            name: Wall switch
+            icon: mdi:light-switch
+          - type: tile
+            entity: input_boolean.garage_motion
+            name: Held by motion
+            icon: mdi:motion-sensor
+            icon_tap_action:
+              action: none
+            visibility:
+              - condition: state
+                entity: input_boolean.garage_motion
+                state: "on"
+          - type: tile
+            entity: timer.garage_motion_minimum_timer
+            name: Minimum on-time
+            visibility:
+              - condition: state
+                entity: timer.garage_motion_minimum_timer
+                state: active
+          - type: tile
+            entity: input_boolean.garage_motion_automation_pause
+            name: Motion paused
+            icon: mdi:pause-circle-outline
+          - type: tile
+            entity: light.garage_lights
+            name: Parking laser
+
+      # ---------------- Shed ----------------
+      - type: grid
+        cards:
+          - type: heading
+            heading: Shed
+            icon: mdi:greenhouse
+          - type: tile
+            entity: light.shed_shed_lights_shed_light
+            name: Shed light
+          - type: tile
+            entity: input_select.shed_light_triggered_by
+            name: Triggered by
+            icon: mdi:gesture-tap-button
+          - type: tile
+            entity: binary_sensor.deck_deck_occupancy_sensor_occupancy
+            name: Occupancy
+          - type: tile
+            entity: input_boolean.shed_triggered_with_motion
+            name: Held by motion
+            icon: mdi:motion-sensor
+            icon_tap_action:
+              action: none
+            visibility:
+              - condition: state
+                entity: input_boolean.shed_triggered_with_motion
+                state: "on"
+          - type: tile
+            entity: timer.shed_motion_minimum_timer
+            name: Minimum on-time
+            visibility:
+              - condition: state
+                entity: timer.shed_motion_minimum_timer
+                state: active
