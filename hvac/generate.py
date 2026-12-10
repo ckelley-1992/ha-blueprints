@@ -74,6 +74,28 @@ def plain(value):
     return f"{value:.10f}".rstrip("0").rstrip(".")
 
 
+def usage(where, text, fuel, box_id):
+    """Read something like '0.95 gal/h' and describe its number box."""
+    options = FUELS[fuel["kind"]]["uses"]
+    match = re.fullmatch(r"(?:([\d.,_]+)\s*)?([A-Za-z]\S*)", str(text).strip())
+    if not match:
+        raise BadList(f"{where}: write it like '0.95 gal/h' or just 'gal/h'")
+    amount, unit = match.groups()
+    choice(where, unit, options)
+    try:
+        start = number(where, float(re.sub("[,_]", "", amount))) if amount else None
+    except ValueError:
+        raise BadList(f"{where}: '{amount}' isn't a number") from None
+    top, step = USES_BOX[unit]
+    # Base units burned per hour, over base units in what the price is for.
+    factor = options[unit] / fuel["size"]
+    return {
+        "unit": unit, "max": top, "step": plain(step), "uses_id": f"{box_id}_{slug(unit)}", "start": start,
+        "factor": factor, "factor_text": None if factor == 1 else
+        f"/ {plain(1 / factor)}" if factor < 1 else f"* {plain(factor)}",
+    }
+
+
 def load(path):
     data = yaml.safe_load(path.read_text())
     need(path.name, data, ["fuels", "units"], ["currency"])
@@ -97,7 +119,7 @@ def load(path):
     units, seen = [], set()
     for raw in data["units"]:
         where = f"unit '{raw.get('name', '?')}'" if isinstance(raw, dict) else "units"
-        need(where, raw, ["name", "thermostat", "counts", "fuel", "uses"], ["icon", "if_no_action"])
+        need(where, raw, ["name", "thermostat", "counts", "fuel", "uses"], ["icon", "if_no_action", "after_call"])
         uid = slug(raw["name"])
         if not uid or not raw["name"].isascii():
             raise BadList(f"{where}: use plain letters and numbers in the name")
@@ -111,33 +133,26 @@ def load(path):
         for action in raw["counts"]:
             choice(f"{where}, counts", action, ACTIONS)
         fuel = fuels[choice(f"{where}, fuel", raw["fuel"], fuels)]
-        options = FUELS[fuel["kind"]]["uses"]
-        match = re.fullmatch(r"(?:([\d.,_]+)\s*)?([A-Za-z]\S*)", str(raw["uses"]).strip())
-        if not match:
-            raise BadList(f"{where}, uses: write it like '0.95 gal/h' or just 'gal/h'")
-        amount, unit = match.groups()
-        choice(f"{where}, uses", unit, options)
-        try:
-            start = number(f"{where}, uses", float(re.sub("[,_]", "", amount))) if amount else None
-        except ValueError:
-            raise BadList(f"{where}, uses: '{amount}' isn't a number") from None
-        top, step = USES_BOX[unit]
-        # Base units burned per hour, over base units in what the price is for.
-        factor = options[unit] / fuel["size"]
+        after = None
+        if "after_call" in raw:
+            need(f"{where}, after_call", raw["after_call"], ["minutes", "uses"])
+            after = {
+                "minutes": number(f"{where}, after_call minutes", raw["after_call"]["minutes"]),
+                **usage(f"{where}, after_call uses", raw["after_call"]["uses"], fuel, f"hvac_uses_{uid}_after_call"),
+            }
         units.append({
             "id": uid, "name": raw["name"], "thermostat": raw["thermostat"], "counts": raw["counts"],
             "assume": choice(f"{where}, if_no_action", raw.get("if_no_action", "unknown"),
                              ["unknown", "running"]) == "running",
-            "icon": raw.get("icon", "mdi:hvac"), "fuel": fuel, "unit": unit, "max": top, "step": plain(step),
-            "uses_id": f"hvac_uses_{uid}_{slug(unit)}", "start": start,
-            "factor": factor, "factor_text": None if factor == 1 else
-            f"/ {plain(1 / factor)}" if factor < 1 else f"* {plain(factor)}",
+            "icon": raw.get("icon", "mdi:hvac"), "fuel": fuel, "after": after,
+            **usage(f"{where}, uses", raw["uses"], fuel, f"hvac_uses_{uid}"),
         })
     if not units:
         raise BadList("units: the list is empty")
     used = [f for f in fuels.values() if any(u["fuel"] is f for u in units)]
     starts = [(f["price_id"], plain(f["start"])) for f in used if f["start"]]
-    starts += [(u["uses_id"], plain(u["start"])) for u in units if u["start"]]
+    boxes = [box for u in units for box in (u, u["after"]) if box]
+    starts += [(box["uses_id"], plain(box["start"])) for box in boxes if box["start"]]
     return {"currency": data.get("currency", "USD"), "fuels": used, "units": units, "starts": starts}
 
 

@@ -127,6 +127,21 @@ views:
               - last_changed
             grid_options:
               columns: full
+          # Only shown between the end of a call and the unit shutting down.
+          - type: tile
+            entity: binary_sensor.pellet_stove_in_use
+            name: Still using fuel after the call
+            icon: mdi:fireplace
+            hide_state: true
+            visibility:
+              - condition: state
+                entity: binary_sensor.pellet_stove_in_use
+                state: "on"
+              - condition: state
+                entity: binary_sensor.pellet_stove_calling
+                state: "off"
+            grid_options:
+              columns: full
           - type: tile
             entity: sensor.pellet_stove_hours_today
             name: Hours today
@@ -278,6 +293,8 @@ views:
                 name: Space heater
               - entity: input_number.hvac_uses_pellet_stove_lb_h
                 name: Pellet stove
+              - entity: input_number.hvac_uses_pellet_stove_after_call_lb_h
+                name: Pellet stove, after a call
               - entity: input_number.hvac_uses_boiler_gal_h
                 name: Boiler
               - entity: input_number.hvac_uses_central_ac_kw

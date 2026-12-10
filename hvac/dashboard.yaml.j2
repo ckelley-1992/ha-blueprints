@@ -69,6 +69,23 @@ views:
               - last_changed
             grid_options:
               columns: full
+[% if u.after %]
+          # Only shown between the end of a call and the unit shutting down.
+          - type: tile
+            entity: binary_sensor.[[ u.id ]]_in_use
+            name: Still using fuel after the call
+            icon: [[ u.icon ]]
+            hide_state: true
+            visibility:
+              - condition: state
+                entity: binary_sensor.[[ u.id ]]_in_use
+                state: "on"
+              - condition: state
+                entity: binary_sensor.[[ u.id ]]_calling
+                state: "off"
+            grid_options:
+              columns: full
+[% endif %]
           - type: tile
             entity: sensor.[[ u.id ]]_hours_today
             name: Hours today
@@ -110,6 +127,10 @@ views:
 [% for u in units %]
               - entity: input_number.[[ u.uses_id ]]
                 name: [[ u.name ]]
+[% if u.after %]
+              - entity: input_number.[[ u.after.uses_id ]]
+                name: [[ u.name ]], after a call
+[% endif %]
 [% endfor %]
           - type: entities
             title: Hours since install

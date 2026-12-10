@@ -23,7 +23,8 @@ USES = {"kW": 3, "W": 1500, "gal/h": 0.9, "BTU/h": 100_000, "therm/h": 1, "lb/h"
 DAYS = 14
 EQUIPMENT = generate.load(pathlib.Path("/config/ha-blueprints/hvac/units.yaml"))
 VALUES = {f["price_id"]: f["start"] or PRICES[f["per"]] for f in EQUIPMENT["fuels"]}
-VALUES |= {u["uses_id"]: u["start"] or USES[u["unit"]] for u in EQUIPMENT["units"]}
+VALUES |= {box["uses_id"]: box["start"] or USES[box["unit"]]
+           for u in EQUIPMENT["units"] for box in (u, u["after"]) if box}
 
 
 async def login(http):

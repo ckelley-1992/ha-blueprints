@@ -26,6 +26,11 @@ CASES = [  # what is wrong, how to break it, text the message must contain
     ("not a climate entity", lambda d: d["units"][0].update(thermostat="sensor.hall"), "climate.hallway"),
     ("two units with one name", lambda d: d["units"].append(dict(d["units"][0])), "two units have this name"),
     ("price of zero", lambda d: d["fuels"]["oil"].update(price=0), "above 0"),
+    ("after_call without minutes", lambda d: d["units"][0].update(after_call={"uses": "1 gal/h"}), "missing minutes"),
+    ("after_call of zero minutes", lambda d: d["units"][0].update(after_call={"minutes": 0, "uses": "1 gal/h"}),
+     "after_call minutes: '0' should be a number above 0"),
+    ("after_call in the wrong unit", lambda d: d["units"][0].update(after_call={"minutes": 5, "uses": "1 lb/h"}),
+     "after_call uses: 'lb/h' isn't an option"),
     ("garbled usage", lambda d: d["units"][0].update(uses="about one"), "write it like '0.95 gal/h'"),
 ]
 

@@ -26,6 +26,14 @@ units:
     fuel: electricity
     uses: kW
 
+  # Keeps burning for 3 seconds after a call.
+  - name: Auto off stove
+    thermostat: climate.auto_off
+    counts: [heating]
+    fuel: pellets_ton
+    uses: 2 lb/h
+    after_call: {minutes: 0.05, uses: 1.6 lb/h}
+
   # Every usage unit against every pricing unit. Expected costs are in hvac_sim.py.
   - {name: Oil gal, thermostat: climate.fuels, counts: [heating], fuel: heating_oil, uses: 1 gal/h}
   - {name: Oil BTU, thermostat: climate.fuels, counts: [heating], fuel: heating_oil, uses: "138,500 BTU/h"}

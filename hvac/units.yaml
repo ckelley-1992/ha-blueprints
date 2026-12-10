@@ -26,6 +26,10 @@ fuels:
 #   pellets       lb/h
 # For BTU/h, use the input rating on the nameplate, not the output.
 # A number here is only a starting point. Change it on the dashboard any time.
+#
+# Optional, for a unit that keeps using fuel for a while when a call ends:
+#   after_call: {minutes: 30, uses: 1.4 lb/h}
+# It adds to the cost, not to the hours. A new call cuts it short.
 units:
   - name: Space heater
     thermostat: climate.garage_garage_thermostat
@@ -34,12 +38,15 @@ units:
     uses: 7 kW
     icon: mdi:radiator
 
-  # Estimate for an Enviro EF5 on heat level 2 of 5. See SETUP.md, section 8.
+  # Enviro EF5 on heat level 2 of 5. With its thermostat switch on Auto/Off it
+  # burns on low for 30 minutes after a call, then shuts down. The lb/h are worked
+  # out in SETUP.md, section 8.
   - name: Pellet stove
     thermostat: climate.basement_basement_thermostat
     counts: [heating]
     fuel: pellets
-    uses: 2 lb/h
+    uses: 1.8 lb/h
+    after_call: {minutes: 30, uses: 1.4 lb/h}
     icon: mdi:fireplace
 
   # Weil-McLain's rating for a Gold size 3 with a 0.85 x 45 B nozzle at 140 PSI.

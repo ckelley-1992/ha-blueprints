@@ -24,6 +24,7 @@ PELLET = "climate.basement"
 MAIN = "climate.hallway"
 SHED = "climate.shed"
 FUELS = "climate.fuels"
+AUTO_OFF = "climate.auto_off"
 UNITS = ["space_heater", "pellet_stove", "boiler", "central_ac", "shed_ac"]
 TOTAL = "heating_and_cooling"
 
@@ -102,6 +103,7 @@ async def main(config_dir, dashboard):
         climate(MAIN, "heat", "idle")
         climate(SHED, "off", "off")
         climate(FUELS, "heat", "idle")
+        climate(AUTO_OFF, "heat", "idle")
         await settle(0.3)
 
     def seconds():
@@ -203,6 +205,52 @@ async def main(config_dir, dashboard):
           st(f"sensor.{TOTAL}_cost_rate"))
     await all_idle()
 
+    print("H5c a stove that burns on low for a while after a call (3 s here)")
+    def stove_rate():
+        return num("sensor.auto_off_stove_cost_rate")
+
+    def stove():
+        return num("sensor.auto_off_stove_hours") * 3600, num("sensor.auto_off_stove_cost") * 3600
+
+    await settle(3)
+    check("idle with no call before it costs nothing", stove_rate() == 0, st("sensor.auto_off_stove_cost_rate"))
+    hours, spent = stove()
+    climate(AUTO_OFF, "heat", "heating")
+    await settle(4)
+    check("calling: 2 lb/h at 400 a ton", near(stove_rate(), 0.40, 0.0001), st("sensor.auto_off_stove_cost_rate"))
+    climate(AUTO_OFF, "heat", "idle")
+    await settle(1.5)
+    check("call ended: 1.6 lb/h", near(stove_rate(), 0.32, 0.0001), st("sensor.auto_off_stove_cost_rate"))
+    check("the total includes it", near(num(f"sensor.{TOTAL}_cost_rate"), 0.32, 0.0001))
+    await settle(2.5)
+    check("shut down: nothing", stove_rate() == 0, st("sensor.auto_off_stove_cost_rate"))
+    ran, paid = (now - was for now, was in zip(stove(), (hours, spent)))
+    check("hours count the call only", near(ran, 4), f"{ran:.2f}s")
+    expected = 4 * 0.40 + 3 * 0.32
+    check("cost counts the call and the burn after it", near(paid, expected, expected * 0.1),
+          f"{paid:.3f} expected {expected:.3f}")
+
+    climate(AUTO_OFF, "heat", "heating")
+    await settle(1)
+    climate(AUTO_OFF, "heat", "idle")
+    await settle(1.5)
+    climate(AUTO_OFF, "heat", "heating")
+    await settle(2.5)
+    check("a new call goes back to full and cancels the countdown", near(stove_rate(), 0.40, 0.0001),
+          st("sensor.auto_off_stove_cost_rate"))
+    climate(AUTO_OFF, "heat", "idle")
+    await settle(1)
+    climate(AUTO_OFF, "unavailable")
+    await settle(0.5)
+    check("offline: not counted", st("sensor.auto_off_stove_cost_rate") == "unavailable",
+          st("sensor.auto_off_stove_cost_rate"))
+    climate(AUTO_OFF, "heat", "idle")
+    await settle(0.5)
+    check("back online: the same burn carries on", near(stove_rate(), 0.32, 0.0001),
+          st("sensor.auto_off_stove_cost_rate"))
+    await settle(1.5)
+    check("and still ends on time", stove_rate() == 0, st("sensor.auto_off_stove_cost_rate"))
+
     print("H6 a price change mid-call only affects what comes after")
     before = cost()["space_heater"]
     climate(HEATER, "heat", "heating")
@@ -266,6 +314,7 @@ async def main(config_dir, dashboard):
     check("your numbers are restored, not reset to the starting ones",
           num("input_number.hvac_uses_boiler_gal_h") == 0.5
           and num("input_number.hvac_price_electricity_per_kwh") == 0.60)
+    check("a restart starts no after-call burn", num("sensor.auto_off_stove_cost_rate") == 0)
     gains = await run_for(3, (HEATER, "heat", "heating"))
     check("still counts after the restart", only(gains, {"space_heater": 3}), show(gains))
 

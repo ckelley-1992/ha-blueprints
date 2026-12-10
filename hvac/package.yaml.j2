@@ -8,6 +8,8 @@
 #   sensor.<unit>_hours                total hours since install
 #   sensor.<unit>_cost                 total cost since install
 #   sensor.<unit>_hours_today          resets at midnight
+# Units that keep using fuel after a call also get:
+#   binary_sensor.<unit>_in_use        calling, or within that time after a call
 
 # ---------------- Prices and usage ----------------
 # Set these on the dashboard. At 0, hours still count but cost stays 0.
@@ -32,6 +34,16 @@ input_number:
     step: [[ u.step ]]
     mode: box
     unit_of_measurement: [[ u.unit ]]
+[% if u.after %]
+  [[ u.after.uses_id ]]:
+    name: [[ u.name ]] usage after a call
+    icon: [[ u.icon ]]
+    min: 0
+    max: [[ u.after.max ]]
+    step: [[ u.after.step ]]
+    mode: box
+    unit_of_measurement: [[ u.after.unit ]]
+[% endif %]
 [% endfor %]
 
 [% if starts %]
@@ -87,6 +99,16 @@ template:
           {% set action = state_attr('[[ u.thermostat ]]', 'hvac_action') %}
           {{ none if action is none else action in [[ u.counts ]] }}
 [% endif %]
+[% if u.after %]
+      # Stays on for a while after a call, unless the next one starts first.
+      - name: [[ u.name ]] in use
+        unique_id: hvac_[[ u.id ]]_in_use
+        default_entity_id: binary_sensor.[[ u.id ]]_in_use
+        device_class: running
+        delay_off:
+          minutes: [[ u.after.minutes ]]
+        state: "{{ is_state('binary_sensor.[[ u.id ]]_calling', 'on') }}"
+[% endif %]
 [% endfor %]
 
   # ---------------- 1 while running, 0 while not ----------------
@@ -112,10 +134,21 @@ template:
         unit_of_measurement: [[ currency ]]/h
         availability: "{{ has_value('sensor.[[ u.id ]]_running') }}"
         state: >-
+[% if u.after %]
+          {% if is_state('binary_sensor.[[ u.id ]]_calling', 'on') %}
+            {% set uses = states('input_number.[[ u.uses_id ]]') | float(0) [[ u.factor_text or "" ]] %}
+          {% elif is_state('binary_sensor.[[ u.id ]]_in_use', 'on') %}
+            {% set uses = states('input_number.[[ u.after.uses_id ]]') | float(0) [[ u.after.factor_text or "" ]] %}
+          {% else %}
+            {% set uses = 0 %}
+          {% endif %}
+          {{ (uses
+[% else %]
           {{ (states('sensor.[[ u.id ]]_running') | float(0)
               * states('input_number.[[ u.uses_id ]]') | float(0)
 [% if u.factor_text %]
               [[ u.factor_text ]]
+[% endif %]
 [% endif %]
               * states('input_number.[[ u.fuel.price_id ]]') | float(0)) | round(4) }}
 [% endfor %]

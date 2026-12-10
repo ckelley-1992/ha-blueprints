@@ -187,7 +187,8 @@ Counts how long each unit is really calling and what that costs. The equipment i
 | Pellets | Price per ton, delivered. To enter a price per bag or lb instead, change `priced_per` in `units.yaml` |
 | Space heater | 7 kW |
 | Boiler | 0.95 gal/h. Weil-McLain's rating for a Gold size 3 (115,000 BTU/h) with a Beckett AFG, 0.85 × 45° B nozzle and 140 PSI. My replacement gun has the same nozzle and pressure |
-| Pellet stove | 2 lb/h, an estimate for my Enviro EF5 on heat level 2 (see below). Change it when you change the level; cost so far stays put |
+| Pellet stove | 1.8 lb/h for my Enviro EF5 on heat level 2 (see below). Change it when you change the level; cost so far stays put |
+| Pellet stove, after a call | 1.4 lb/h, its low setting |
 | Central AC | Condenser plus air handler: volts × running amps ÷ 1000 |
 | Shed AC | Rated kW |
 
@@ -197,17 +198,17 @@ Counts how long each unit is really calling and what that costs. The equipment i
 - **Boiler:** at each fill, gallons delivered ÷ boiler hours since the last fill. The burner cycles off during long calls, so expect a number below 0.95. The most this nozzle can burn is about 1.01 gal/h, so anything above that means oil is going somewhere else, such as hot water.
 - **Pellet stove:** run it on one heat level with the thermostat calling the whole time. Fill the hopper to a mark, and later time how long one 40 lb bag takes to bring it back there. 40 ÷ hours is the lb/h: 20 hours is 2, 16 hours is 2.5.
 
-  Enviro publishes auger timing, not lb/h, for each heat level. The auger runs 3 seconds per cycle, so a level's share of the maximum is the level 5 cycle ÷ its own cycle:
+  The starting numbers come from Enviro's auger timing. The auger runs 3 seconds per cycle, so a level's share of the maximum is the level 5 cycle ÷ its own cycle:
 
-  | Heat level | Cycle (green light to green light) | Share of maximum |
-  |---|---|---|
-  | 1 | 11.5 s | 35% |
-  | 2 | 9.06 s | 45% |
-  | 3 | 7.07 s | 58% |
-  | 4 | 5.09 s | 80% |
-  | 5 | 4.07 s | 100% |
+  | Heat level | Cycle (green light to green light) | Share of maximum | lb/h |
+  |---|---|---|---|
+  | 1 (low) | 11.5 s | 35% | 1.4 |
+  | 2 | 9.06 s | 45% | 1.8 |
+  | 3 | 7.07 s | 58% | 2.3 |
+  | 4 | 5.09 s | 80% | 3.2 |
+  | 5 | 4.07 s | 100% | 3.95 |
 
-  So one measured level gives the others. I found no US lb/h figure, and the rating label doesn't list one. The European version is rated 3.95 lb/h; if that is level 5, level 2 is about 1.8. The US stove may feed faster, so 2 is the starting guess. The timing is from Enviro's [service manual](https://enviro.com/custom_content/docs/manuals/C-12145%20Instruction%20PELLET%20Service%20Manual.pdf), table 3, with the feed trim at its factory setting (4).
+  The 3.95 is the European Evolution's rated maximum, the only lb/h figure I found, taken as level 5. If a timed bag gives a different number, scale the rest by the same amount. The timing is from Enviro's [service manual](https://enviro.com/custom_content/docs/manuals/C-12145%20Instruction%20PELLET%20Service%20Manual.pdf), table 3, with the feed trim at its factory setting (4).
 - **Hot water:** the tankless coil's oil isn't counted, because no thermostat calls for it. To check that it's small, compare two fills in summer: every gallon then is hot water and keeping the boiler warm. If it isn't small, subtract that many gallons per day before working out the boiler's usage.
 
 **Changing the equipment.** Edit `hvac/units.yaml`, run `hvac/generate.py`, commit all three files and push, then update HA as below and restart.
@@ -231,7 +232,7 @@ lovelace:
 **Good to know**
 - Time while HA is restarting, or while a thermostat is offline, isn't counted.
 - If Google stops sending updates during a call, a unit can look stuck on. **Calling** shows how long it has been running.
-- The pellet stove keeps burning on low after a call ends: until the next call with its switch on High/Low, or for 30 minutes on Auto/Off. Those pellets aren't counted.
+- The pellet stove's thermostat switch is on Auto/Off, so after a call it burns on low for 30 minutes and then shuts down. That adds to its cost but not its hours. If heat is called again sooner, only the minutes spent on low are added, and it goes back to the full rate. If you move the switch to High/Low, this no longer fits: it then stays on low until the next call.
 - The shed AC's compressor changes speed, so its cost at rated kW reads high.
 
 ## Garage door (Apple Home): recommendation
