@@ -1,7 +1,8 @@
 #!/bin/bash
-# Validate the blueprint and the HVAC package with Home Assistant's own config
-# check, then replay the scenarios in tests/sim.py (motion lights, against
-# relay-like test lights) and tests/hvac_sim.py (run time and cost).
+# Check that the generated HVAC files are current, and validate them and the
+# blueprint with Home Assistant's own config check. Then replay the scenarios in
+# tests/sim.py (motion lights, against relay-like test lights) and
+# tests/hvac_sim.py (run time and cost, for the units in tests/hvac_units.yaml).
 # Usage: tests/run.sh [lights|hvac]   (default: both)
 #        Set HA_VENV to reuse a venv elsewhere.
 set -euo pipefail
@@ -21,8 +22,7 @@ if ! "$VENV/bin/hass" --version 2>/dev/null | grep -qx "$HA_VERSION"; then
 fi
 
 # Fresh state every run: copy the blueprint in, plus a variant whose sunrise
-# trigger is a test event the simulation can fire. The HVAC package gets faster
-# totals with more decimals, so a few seconds of run time can be measured.
+# trigger is a test event the simulation can fire.
 fresh_state() { rm -rf "$CONF/.storage" "$CONF"/home-assistant.log*; }
 fresh_state
 rm -rf "$CONF/blueprints" "$CONF/packages"
@@ -37,8 +37,10 @@ assert src.count(old) == 1, "sunrise trigger not found"
 (d / "motion_light_testsunrise.yaml").write_text(
     src.replace(old, "  - trigger: event\n    event_type: test_sunrise\n    id: resume\n"))
 EOF
-sed -e 's/max_sub_interval: "00:01:00"/max_sub_interval: "00:00:01"/' -e 's/^    round: 2$/    round: 8/' \
-  "$HERE/../packages/hvac_runtime.yaml" > "$CONF/packages/hvac_runtime.yaml"
+cp "$HERE/../packages/hvac_runtime.yaml" "$CONF/packages/"
+
+echo "== Generated HVAC files"
+"$VENV/bin/python" -I "$HERE/../hvac/generate.py" --check
 
 echo "== HA config check"
 check=$("$VENV/bin/hass" --script check_config -c "$CONF" 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -v '^INFO')
@@ -60,5 +62,14 @@ scenarios() {  # title, script, extra arguments
 }
 
 [ "$ONLY" = hvac ] || scenarios "Motion light scenarios" sim.py
-[ "$ONLY" = lights ] || scenarios "HVAC run time scenarios" hvac_sim.py "$HERE/../dashboards/hvac_runtime.yaml"
+if [ "$ONLY" != lights ]; then
+  echo "== Mistakes in the units list"
+  "$VENV/bin/python" -I "$HERE/generate_test.py" "$HERE/../hvac/generate.py" || failed=1
+  # The test units, with totals that move every second and have enough decimals
+  # to measure a few seconds of run time.
+  "$VENV/bin/python" -I "$HERE/../hvac/generate.py" --units "$HERE/hvac_units.yaml" --out "$CONF/generated" >/dev/null
+  sed -e 's/max_sub_interval: "00:01:00"/max_sub_interval: "00:00:01"/' -e 's/^    round: 2$/    round: 8/' \
+    "$CONF/generated/packages/hvac_runtime.yaml" > "$CONF/packages/hvac_runtime.yaml"
+  scenarios "HVAC run time scenarios" hvac_sim.py "$CONF/generated/dashboards/hvac_runtime.yaml"
+fi
 exit "$failed"

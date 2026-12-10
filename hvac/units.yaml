@@ -1,0 +1,69 @@
+# Your heating and cooling equipment. After changing this file, run:
+#   hvac/generate.py
+# It rewrites packages/hvac_runtime.yaml and dashboards/hvac_runtime.yaml.
+
+currency: USD
+
+# What you buy. "priced_per" is the unit on your bill:
+#   electricity   kWh
+#   oil           gal
+#   propane       gal
+#   natural_gas   therm, CCF
+#   pellets       lb, bag (40 lb), ton (2,000 lb)
+# Optional:
+#   price: 3.89         starting price (otherwise type it on the dashboard)
+#   type: electricity   for a second price of the same fuel, under another name
+fuels:
+  electricity: {priced_per: kWh}
+  oil: {priced_per: gal}
+  pellets: {priced_per: ton}
+
+# What uses it. "uses" is how much it burns or draws per hour of running, with
+# or without a number:
+#   electricity   kW, W
+#   oil, propane  gal/h, BTU/h
+#   natural_gas   BTU/h, therm/h
+#   pellets       lb/h
+# For BTU/h, use the input rating on the nameplate, not the output.
+# A number here is only a starting point. Change it on the dashboard any time.
+units:
+  - name: Space heater
+    thermostat: climate.garage_garage_thermostat
+    counts: [heating]
+    fuel: electricity
+    uses: 7 kW
+    icon: mdi:radiator
+
+  # Estimate for an Enviro EF5 on heat level 2 of 5. See SETUP.md, section 8.
+  - name: Pellet stove
+    thermostat: climate.basement_basement_thermostat
+    counts: [heating]
+    fuel: pellets
+    uses: 2 lb/h
+    icon: mdi:fireplace
+
+  # Weil-McLain's rating for a Gold size 3 with a 0.85 x 45 B nozzle at 140 PSI.
+  - name: Boiler
+    thermostat: climate.hallway_hallway_thermostat
+    counts: [heating]
+    fuel: oil
+    uses: 0.95 gal/h
+    icon: mdi:water-boiler
+
+  - name: Central AC
+    thermostat: climate.hallway_hallway_thermostat
+    counts: [cooling]
+    fuel: electricity
+    uses: kW
+    icon: mdi:snowflake
+
+  # The Midea integration works out the action from the compressor speed. It
+  # reports none in auto mode while the compressor runs, or if the unit doesn't
+  # send compressor data, so then any mode but off and fan counts as running.
+  - name: Shed AC
+    thermostat: climate.150633093852703_climate
+    counts: [cooling, drying, heating, defrosting]
+    if_no_action: running
+    fuel: electricity
+    uses: kW
+    icon: mdi:air-conditioner

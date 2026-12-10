@@ -1,6 +1,7 @@
-"""Run packages/hvac_runtime.yaml inside a headless Home Assistant and check the
-hours and cost it adds up. run.sh speeds the test copy up: totals move every
-second instead of every minute, with enough decimals to measure seconds."""
+"""Run the package generated from tests/hvac_units.yaml inside a headless Home
+Assistant and check the hours and cost it adds up. run.sh speeds the test copy
+up: totals move every second instead of every minute, with enough decimals to
+measure seconds."""
 
 import asyncio
 import pathlib
@@ -18,30 +19,48 @@ b.STAGE_0_INTEGRATIONS = []
 b.STAGE_1_INTEGRATIONS = set()
 b.DISCOVERY_INTEGRATIONS = ()
 
-HEATER = "climate.garage_garage_thermostat"
-PELLET = "climate.basement_basement_thermostat"
-MAIN = "climate.hallway_hallway_thermostat"
-SHED = "climate.150633093852703_climate"
+HEATER = "climate.garage"
+PELLET = "climate.basement"
+MAIN = "climate.hallway"
+SHED = "climate.shed"
+FUELS = "climate.fuels"
 UNITS = ["space_heater", "pellet_stove", "boiler", "central_ac", "shed_ac"]
 TOTAL = "heating_and_cooling"
 
 VALUES = {
-    "hvac_price_electricity": 0.30,
-    "hvac_price_oil": 4.00,
-    "hvac_price_pellets": 8.00,
-    "hvac_rate_space_heater": 7,
-    "hvac_rate_pellet_stove": 2,
-    "hvac_rate_boiler": 0.5,
-    "hvac_rate_central_ac": 4,
-    "hvac_rate_shed_ac": 1,
+    "hvac_price_electricity_per_kwh": 0.30,
+    "hvac_price_oil_per_gal": 4.00,
+    "hvac_price_pellets_per_ton": 400,
+    "hvac_uses_space_heater_kw": 7,
+    "hvac_uses_pellet_stove_lb_h": 2,
+    "hvac_uses_boiler_gal_h": 0.5,
+    "hvac_uses_central_ac_kw": 4,
+    "hvac_uses_shed_ac_kw": 1,
 }
+# Starting numbers given in hvac_units.yaml; the rest of VALUES starts at 0.
+STARTS = {"hvac_uses_space_heater_kw": 7, "hvac_uses_boiler_gal_h": 0.95}
 # USD per hour while running, worked out by hand from the values above.
 PER_HOUR = {
     "space_heater": 2.10,  # 7 kW x 0.30
-    "pellet_stove": 0.40,  # 2 lb/h is 1/20 of a bag, x 8.00
+    "pellet_stove": 0.40,  # 2 lb/h is 1/1000 of a ton, x 400
     "boiler": 2.00,        # 0.5 gal/h x 4.00
     "central_ac": 1.20,    # 4 kW x 0.30
     "shed_ac": 0.30,       # 1 kW x 0.30
+}
+# The same for the units on climate.fuels.
+FUEL_PER_HOUR = {
+    "oil_gal": 4.00,        # 1 gal/h x 4.00
+    "oil_btu": 4.00,        # 138,500 BTU/h is 1 gal/h
+    "propane_gal": 6.00,    # 2 gal/h x 3.00
+    "propane_btu": 3.00,    # 91,500 BTU/h is 1 gal/h
+    "gas_btu_therm": 1.50,  # 100,000 BTU/h is 1 therm/h, x 1.50
+    "gas_therm": 3.00,      # 2 therm/h x 1.50
+    "gas_btu_ccf": 1.40,    # 103,600 BTU/h is 1 CCF/h, x 1.40
+    "pellets_lb": 0.40,     # 2 lb/h x 0.20
+    "pellets_bag": 0.40,    # 2 lb/h is 1/20 of a bag, x 8.00
+    "pellets_ton": 0.40,    # 2 lb/h is 1/1000 of a ton, x 400
+    "power_kw": 2.10,       # 7 kW x 0.30
+    "power_w": 0.45,        # 1.5 kW x 0.30
 }
 TOLERANCE = 0.4  # seconds
 
@@ -82,6 +101,7 @@ async def main(config_dir, dashboard):
         climate(PELLET, "heat", "idle")
         climate(MAIN, "heat", "idle")
         climate(SHED, "off", "off")
+        climate(FUELS, "heat", "idle")
         await settle(0.3)
 
     def seconds():
@@ -120,7 +140,8 @@ async def main(config_dir, dashboard):
     print("H0 before any thermostat has reported")
     check("nothing is calling", all(st(f"binary_sensor.{u}_calling") == "unknown" for u in UNITS),
           str({u: st(f"binary_sensor.{u}_calling") for u in UNITS}))
-    check("prices and rates start at 0", all(num(f"input_number.{k}") == 0 for k in VALUES))
+    check("starting numbers are filled in, the rest are 0",
+          all(num(f"input_number.{k}") == STARTS.get(k, 0) for k in VALUES))
 
     print("H1 idle never counts, even with the thermostat set to heat")
     await all_idle()
@@ -172,12 +193,22 @@ async def main(config_dir, dashboard):
     check("total is the sum of the units", near(spent[TOTAL], parts, parts * 0.1),
           f"{spent[TOTAL]:.6f} parts {parts:.6f}")
 
+    print("H5b every fuel, usage unit and pricing unit")
+    climate(FUELS, "heat", "heating")
+    await settle(0.5)
+    for unit, expected in FUEL_PER_HOUR.items():
+        check(f"{unit} costs {expected:.2f} per hour", near(num(f"sensor.{unit}_cost_rate"), expected, 0.0001),
+              st(f"sensor.{unit}_cost_rate"))
+    check("the total adds them all up", near(num(f"sensor.{TOTAL}_cost_rate"), sum(FUEL_PER_HOUR.values()), 0.001),
+          st(f"sensor.{TOTAL}_cost_rate"))
+    await all_idle()
+
     print("H6 a price change mid-call only affects what comes after")
     before = cost()["space_heater"]
     climate(HEATER, "heat", "heating")
     await settle(4)
     await hass.services.async_call("input_number", "set_value",
-                                   {"entity_id": "input_number.hvac_price_electricity", "value": 0.60},
+                                   {"entity_id": "input_number.hvac_price_electricity_per_kwh", "value": 0.60},
                                    blocking=True)
     await settle(4)
     await all_idle()
@@ -232,8 +263,9 @@ async def main(config_dir, dashboard):
           all(near(seconds()[u], before_hours[u]) for u in UNITS), show(seconds()))
     check("costs restored", all(near(cost()[u], before_cost[u], 0.0005) for u in before_cost))
     check("today's hours restored", near(num("sensor.space_heater_hours_today") * 3600, before_today))
-    check("prices and rates restored", num("input_number.hvac_rate_space_heater") == 7
-          and num("input_number.hvac_price_electricity") == 0.60)
+    check("your numbers are restored, not reset to the starting ones",
+          num("input_number.hvac_uses_boiler_gal_h") == 0.5
+          and num("input_number.hvac_price_electricity_per_kwh") == 0.60)
     gains = await run_for(3, (HEATER, "heat", "heating"))
     check("still counts after the restart", only(gains, {"space_heater": 3}), show(gains))
 

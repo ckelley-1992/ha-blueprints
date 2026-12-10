@@ -151,7 +151,7 @@ Without a wall switch sensor, Apple Home changes show as **Wall switch**.
 **Not in the dashboard yet:** the driveway's ownership toggle and the garage's Eve occupancy sensor. Their entity IDs didn't come up in the search, and they can be added from the dashboard editor.
 
 ## 8. Heating & Cooling: run time and cost
-[`packages/hvac_runtime.yaml`](packages/hvac_runtime.yaml) counts how long each unit is really calling and what that costs. [`dashboards/hvac_runtime.yaml`](dashboards/hvac_runtime.yaml) shows it. HA reads both straight from this repo, so there is nothing to paste.
+Counts how long each unit is really calling and what that costs. The equipment is listed in [`hvac/units.yaml`](hvac/units.yaml), and `hvac/generate.py` turns that list into the [package](packages/hvac_runtime.yaml) and [dashboard](dashboards/hvac_runtime.yaml). HA reads those two straight from this repo, so there is nothing to paste.
 
 | Unit | Follows | Counts while it reports |
 |---|---|---|
@@ -178,25 +178,41 @@ Without a wall switch sensor, Apple Home changes show as **Wall switch**.
 
 **Heating & Cooling** then shows up in the sidebar. Counting starts now; earlier run time can't be recovered.
 
-**2. Enter your prices and rates** at the bottom of the dashboard. Hours count without them, but cost stays 0. A change applies from then on and never rewrites past cost, so enter them early.
+**2. Enter your prices and usage** at the bottom of the dashboard. Hours count without them, but cost stays 0. A change applies from then on and never rewrites past cost, so enter them early. Numbers given in `units.yaml` (space heater, boiler and pellet stove) are filled in when HA starts, but only where the box is 0.
 
 | Setting | Start with |
 |---|---|
 | Electricity | Total bill ÷ kWh used, so delivery charges are included |
 | Oil | Price per gallon on the last delivery |
-| Pellets | Price per 40 lb bag (per ton: ÷ 50) |
+| Pellets | Price per ton, delivered. To enter a price per bag or lb instead, change `priced_per` in `units.yaml` |
 | Space heater | 7 kW |
 | Boiler | 0.95 gal/h. Weil-McLain's rating for a Gold size 3 (115,000 BTU/h) with a Beckett AFG, 0.85 × 45° B nozzle and 140 PSI. My replacement gun has the same nozzle and pressure |
-| Pellet stove | The manual's lb/h for the heat setting you use |
+| Pellet stove | 2 lb/h, an estimate for my Enviro EF5 on heat level 2 (see below). Change it when you change the level; cost so far stays put |
 | Central AC | Condenser plus air handler: volts × running amps ÷ 1000 |
 | Shed AC | Rated kW |
 
 **3. Check that it works.** Raise one thermostat until it calls. Its **Calling** tile turns on right away, and **Hours today** moves within a couple of minutes. Lower it again and both stop. Do the same for the shed AC next time you cool it: with the compressor off, its action should read `idle`. If the action is missing instead, HA can't see the compressor, and the whole time it's switched on counts.
 
-**4. Correct the rates with real use.**
+**4. Correct the usage with real fuel.**
 - **Boiler:** at each fill, gallons delivered ÷ boiler hours since the last fill. The burner cycles off during long calls, so expect a number below 0.95. The most this nozzle can burn is about 1.01 gal/h, so anything above that means oil is going somewhere else, such as hot water.
-- **Pellet stove:** bags burned × 40 ÷ hours.
-- **Hot water:** the tankless coil's oil isn't counted, because no thermostat calls for it. To check that it's small, compare two fills in summer: every gallon then is hot water and keeping the boiler warm. If it isn't small, subtract that many gallons per day before working out the boiler rate.
+- **Pellet stove:** run it on one heat level with the thermostat calling the whole time. Fill the hopper to a mark, and later time how long one 40 lb bag takes to bring it back there. 40 ÷ hours is the lb/h: 20 hours is 2, 16 hours is 2.5.
+
+  Enviro publishes auger timing, not lb/h, for each heat level. The auger runs 3 seconds per cycle, so a level's share of the maximum is the level 5 cycle ÷ its own cycle:
+
+  | Heat level | Cycle (green light to green light) | Share of maximum |
+  |---|---|---|
+  | 1 | 11.5 s | 35% |
+  | 2 | 9.06 s | 45% |
+  | 3 | 7.07 s | 58% |
+  | 4 | 5.09 s | 80% |
+  | 5 | 4.07 s | 100% |
+
+  So one measured level gives the others. I found no US lb/h figure, and the rating label doesn't list one. The European version is rated 3.95 lb/h; if that is level 5, level 2 is about 1.8. The US stove may feed faster, so 2 is the starting guess. The timing is from Enviro's [service manual](https://enviro.com/custom_content/docs/manuals/C-12145%20Instruction%20PELLET%20Service%20Manual.pdf), table 3, with the feed trim at its factory setting (4).
+- **Hot water:** the tankless coil's oil isn't counted, because no thermostat calls for it. To check that it's small, compare two fills in summer: every gallon then is hot water and keeping the boiler warm. If it isn't small, subtract that many gallons per day before working out the boiler's usage.
+
+**Changing the equipment.** Edit `hvac/units.yaml`, run `hvac/generate.py`, commit all three files and push, then update HA as below and restart.
+- **Different fuel, unit or thermostat:** hours and cost carry on. If the fuel or unit is new, its box on the dashboard starts from the number in `units.yaml`, or 0.
+- **Renamed unit:** it counts as a new one and starts from 0, so pick names you'll keep.
 
 **Getting updates from GitHub.** After a change is pushed, run the **Update from GitHub** script (Settings → Automations & scenes → Scripts, or add it to a dashboard). It tells you whether anything changed. Dashboards update on a page refresh; anything under `packages/` needs a restart. Make edits in the repo, not in `/config/ha-blueprints`: if both changed the same file, the update stops and leaves your copy alone.
 
@@ -215,6 +231,7 @@ lovelace:
 **Good to know**
 - Time while HA is restarting, or while a thermostat is offline, isn't counted.
 - If Google stops sending updates during a call, a unit can look stuck on. **Calling** shows how long it has been running.
+- The pellet stove keeps burning on low after a call ends: until the next call with its switch on High/Low, or for 30 minutes on Auto/Off. Those pellets aren't counted.
 - The shed AC's compressor changes speed, so its cost at rated kW reads high.
 
 ## Garage door (Apple Home): recommendation

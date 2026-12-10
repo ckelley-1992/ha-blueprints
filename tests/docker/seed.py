@@ -3,24 +3,27 @@ backfills two weeks of made-up statistics so the dashboard has data to show."""
 
 import asyncio
 import datetime as dt
+import pathlib
 import random
+import sys
 
 import aiohttp
+
+sys.path.insert(0, "/config/ha-blueprints/hvac")
+import generate  # noqa: E402
 
 URL = "http://localhost:8123"
 CLIENT = f"{URL}/"
 # Throwaway login for a container that only listens on this computer.
 USERNAME, PASSWORD = "test", "ha-blueprints-test"
 
-VALUES = {
-    "hvac_price_electricity": 0.30, "hvac_price_oil": 4.00, "hvac_price_pellets": 8.00,
-    "hvac_rate_space_heater": 7, "hvac_rate_pellet_stove": 2, "hvac_rate_boiler": 0.5,
-    "hvac_rate_central_ac": 4, "hvac_rate_shed_ac": 1,
-}
-# Made-up (share of each hour spent running, USD per hour while running).
-UNITS = {"space_heater": (0.15, 2.10), "pellet_stove": (0.55, 0.40), "boiler": (0.30, 2.00),
-         "central_ac": (0.04, 1.20), "shed_ac": (0.02, 0.30)}
+# Made-up numbers for whatever is in hvac/units.yaml.
+PRICES = {"kWh": 0.30, "gal": 4.00, "therm": 1.50, "CCF": 1.50, "lb": 0.20, "bag": 8.00, "ton": 400}
+USES = {"kW": 3, "W": 1500, "gal/h": 0.9, "BTU/h": 100_000, "therm/h": 1, "lb/h": 2}
 DAYS = 14
+EQUIPMENT = generate.load(pathlib.Path("/config/ha-blueprints/hvac/units.yaml"))
+VALUES = {f["price_id"]: f["start"] or PRICES[f["per"]] for f in EQUIPMENT["fuels"]}
+VALUES |= {u["uses_id"]: u["start"] or USES[u["unit"]] for u in EQUIPMENT["units"]}
 
 
 async def login(http):
@@ -73,12 +76,14 @@ async def main():
             rng = random.Random(1)
             series = {}
             total = [0.0] * len(hours)
-            for unit, (share, price) in UNITS.items():
+            for number, u in enumerate(EQUIPMENT["units"]):
+                unit, share = u["id"], (0.15, 0.55, 0.30, 0.04, 0.02)[number % 5]
+                price = VALUES[u["uses_id"]] * u["factor"] * VALUES[u["fuel"]["price_id"]]
                 ran = [min(1.0, max(0.0, rng.gauss(share, share / 2))) for _ in hours]
                 series[f"sensor.{unit}_hours"] = ("h", "duration", ran)
-                series[f"sensor.{unit}_cost"] = ("USD", None, [r * price for r in ran])
+                series[f"sensor.{unit}_cost"] = (EQUIPMENT["currency"], None, [r * price for r in ran])
                 total = [t + r * price for t, r in zip(total, ran)]
-            series["sensor.heating_and_cooling_cost"] = ("USD", None, total)
+            series["sensor.heating_and_cooling_cost"] = (EQUIPMENT["currency"], None, total)
             for entity, (unit, unit_class, steps) in series.items():
                 running = -sum(steps)
                 stats = []
