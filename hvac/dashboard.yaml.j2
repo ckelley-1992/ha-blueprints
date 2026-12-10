@@ -3,7 +3,8 @@
 #
 # Loaded by packages/ha_blueprints_sync.yaml, so there is nothing to paste.
 # The date picker at the top sets the period for the charts, "Total cost", and
-# each unit's large "Hours" and "Cost". Those refresh about every 5 minutes.
+# each unit's large "Hours" and "Cost". "Totals" has a picker of its own. These
+# numbers refresh about every 5 minutes.
 title: Heating & Cooling
 views:
   - title: Heating & Cooling
@@ -108,14 +109,53 @@ views:
             period: energy_date_selection
 [% endfor %]
 
+      # ---------------- Totals ----------------
+      # Has its own date picker, so it can show the month or year while the one
+      # at the top stays on today. The collection_key is what ties them together.
+      - type: grid
+        column_span: 3
+        cards:
+          - type: heading
+            heading: Totals
+            icon: mdi:sigma
+          - type: energy-date-selection
+            collection_key: energy_hvac_totals
+            grid_options:
+              columns: full
+[% for title, suffix, icon in (("Hours run", "hours", "mdi:timer-outline"), ("Cost", "cost", "mdi:cash")) %]
+          - type: heading
+            heading: [[ title ]]
+            heading_style: subtitle
+            icon: [[ icon ]]
+[% for u in units %]
+          - type: statistic
+            entity: sensor.[[ u.id ]]_[[ suffix ]]
+            name: [[ u.name ]]
+            icon: [[ u.icon ]]
+            stat_type: change
+            period: energy_date_selection
+            collection_key: energy_hvac_totals
+[% endfor %]
+[% endfor %]
+          - type: statistic
+            entity: sensor.heating_and_cooling_cost
+            name: All units
+            icon: mdi:cash-multiple
+            stat_type: change
+            period: energy_date_selection
+            collection_key: energy_hvac_totals
+
       # ---------------- Prices and usage ----------------
       - type: grid
+        column_span: 3
         cards:
           - type: heading
             heading: Prices and usage
             icon: mdi:tune
           - type: entities
             title: What you pay
+            grid_options:
+              columns: 18
             entities:
 [% for f in fuels %]
               - entity: input_number.[[ f.price_id ]]
@@ -123,6 +163,8 @@ views:
 [% endfor %]
           - type: entities
             title: Usage while calling
+            grid_options:
+              columns: 18
             entities:
 [% for u in units %]
               - entity: input_number.[[ u.uses_id ]]
@@ -131,11 +173,4 @@ views:
               - entity: input_number.[[ u.after.uses_id ]]
                 name: [[ u.name ]], after a call
 [% endif %]
-[% endfor %]
-          - type: entities
-            title: Hours since install
-            entities:
-[% for u in units %]
-              - entity: sensor.[[ u.id ]]_hours
-                name: [[ u.name ]]
 [% endfor %]

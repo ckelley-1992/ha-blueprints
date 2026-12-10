@@ -192,6 +192,8 @@ Counts how long each unit is really calling and what that costs. The equipment i
 | Central AC | Condenser plus air handler: volts × running amps ÷ 1000 |
 | Shed AC | Rated kW |
 
+**Pick the periods.** The date picker at the top sets the charts and each unit's large **Hours** and **Cost**. **Totals**, further down, has its own. Set it to **This month** or **This year** once and that browser or phone remembers it.
+
 **3. Check that it works.** Raise one thermostat until it calls. Its **Calling** tile turns on right away, and **Hours today** moves within a couple of minutes. Lower it again and both stop. Do the same for the shed AC next time you cool it: with the compressor off, its action should read `idle`. If the action is missing instead, HA can't see the compressor, and the whole time it's switched on counts.
 
 **4. Correct the usage with real fuel.**

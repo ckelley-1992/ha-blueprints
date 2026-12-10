@@ -87,7 +87,10 @@ async def main():
             series["sensor.heating_and_cooling_cost"] = (EQUIPMENT["currency"], None, total)
             for entity, (unit, unit_class, steps) in series.items():
                 running = -sum(steps)
-                stats = []
+                # HA measures from 0 when a period starts before the first
+                # reading, so put one far enough back that "this year" adds up.
+                long_ago = hours[0] - dt.timedelta(days=3 * 365)
+                stats = [{"start": long_ago.isoformat(), "state": running, "sum": running}]
                 for start, step in zip(hours, steps):
                     running += step
                     stats.append({"start": start.isoformat(), "state": running, "sum": running})

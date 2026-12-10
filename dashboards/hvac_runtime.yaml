@@ -3,7 +3,8 @@
 #
 # Loaded by packages/ha_blueprints_sync.yaml, so there is nothing to paste.
 # The date picker at the top sets the period for the charts, "Total cost", and
-# each unit's large "Hours" and "Cost". Those refresh about every 5 minutes.
+# each unit's large "Hours" and "Cost". "Totals" has a picker of its own. These
+# numbers refresh about every 5 minutes.
 title: Heating & Cooling
 views:
   - title: Heating & Cooling
@@ -271,14 +272,116 @@ views:
             stat_type: change
             period: energy_date_selection
 
+      # ---------------- Totals ----------------
+      # Has its own date picker, so it can show the month or year while the one
+      # at the top stays on today. The collection_key is what ties them together.
+      - type: grid
+        column_span: 3
+        cards:
+          - type: heading
+            heading: Totals
+            icon: mdi:sigma
+          - type: energy-date-selection
+            collection_key: energy_hvac_totals
+            grid_options:
+              columns: full
+          - type: heading
+            heading: Hours run
+            heading_style: subtitle
+            icon: mdi:timer-outline
+          - type: statistic
+            entity: sensor.garage_heater_hours
+            name: Garage Heater
+            icon: mdi:radiator
+            stat_type: change
+            period: energy_date_selection
+            collection_key: energy_hvac_totals
+          - type: statistic
+            entity: sensor.pellet_stove_hours
+            name: Pellet stove
+            icon: mdi:fireplace
+            stat_type: change
+            period: energy_date_selection
+            collection_key: energy_hvac_totals
+          - type: statistic
+            entity: sensor.boiler_hours
+            name: Boiler
+            icon: mdi:water-boiler
+            stat_type: change
+            period: energy_date_selection
+            collection_key: energy_hvac_totals
+          - type: statistic
+            entity: sensor.central_ac_hours
+            name: Central AC
+            icon: mdi:snowflake
+            stat_type: change
+            period: energy_date_selection
+            collection_key: energy_hvac_totals
+          - type: statistic
+            entity: sensor.shed_ac_hours
+            name: Shed AC
+            icon: mdi:air-conditioner
+            stat_type: change
+            period: energy_date_selection
+            collection_key: energy_hvac_totals
+          - type: heading
+            heading: Cost
+            heading_style: subtitle
+            icon: mdi:cash
+          - type: statistic
+            entity: sensor.garage_heater_cost
+            name: Garage Heater
+            icon: mdi:radiator
+            stat_type: change
+            period: energy_date_selection
+            collection_key: energy_hvac_totals
+          - type: statistic
+            entity: sensor.pellet_stove_cost
+            name: Pellet stove
+            icon: mdi:fireplace
+            stat_type: change
+            period: energy_date_selection
+            collection_key: energy_hvac_totals
+          - type: statistic
+            entity: sensor.boiler_cost
+            name: Boiler
+            icon: mdi:water-boiler
+            stat_type: change
+            period: energy_date_selection
+            collection_key: energy_hvac_totals
+          - type: statistic
+            entity: sensor.central_ac_cost
+            name: Central AC
+            icon: mdi:snowflake
+            stat_type: change
+            period: energy_date_selection
+            collection_key: energy_hvac_totals
+          - type: statistic
+            entity: sensor.shed_ac_cost
+            name: Shed AC
+            icon: mdi:air-conditioner
+            stat_type: change
+            period: energy_date_selection
+            collection_key: energy_hvac_totals
+          - type: statistic
+            entity: sensor.heating_and_cooling_cost
+            name: All units
+            icon: mdi:cash-multiple
+            stat_type: change
+            period: energy_date_selection
+            collection_key: energy_hvac_totals
+
       # ---------------- Prices and usage ----------------
       - type: grid
+        column_span: 3
         cards:
           - type: heading
             heading: Prices and usage
             icon: mdi:tune
           - type: entities
             title: What you pay
+            grid_options:
+              columns: 18
             entities:
               - entity: input_number.hvac_price_electricity_per_kwh
                 name: Electricity
@@ -288,6 +391,8 @@ views:
                 name: Pellets
           - type: entities
             title: Usage while calling
+            grid_options:
+              columns: 18
             entities:
               - entity: input_number.hvac_uses_garage_heater_kw
                 name: Garage Heater
@@ -300,17 +405,4 @@ views:
               - entity: input_number.hvac_uses_central_ac_kw
                 name: Central AC
               - entity: input_number.hvac_uses_shed_ac_kw
-                name: Shed AC
-          - type: entities
-            title: Hours since install
-            entities:
-              - entity: sensor.garage_heater_hours
-                name: Garage Heater
-              - entity: sensor.pellet_stove_hours
-                name: Pellet stove
-              - entity: sensor.boiler_hours
-                name: Boiler
-              - entity: sensor.central_ac_hours
-                name: Central AC
-              - entity: sensor.shed_ac_hours
                 name: Shed AC
