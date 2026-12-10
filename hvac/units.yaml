@@ -41,6 +41,14 @@ units:
   # Enviro EF5 on heat level 2 of 5. With its thermostat switch on Auto/Off it
   # burns on low for 30 minutes after a call, then shuts down. The lb/h are worked
   # out in SETUP.md, section 8.
+  #
+  # Burn rate by heat output setting, for reference:
+  #   Setting         Estimated burn rate      Estimated BTU input
+  #   Level 1 (Low)    1.85 lb/h (published)   ~15,170 BTU/h
+  #   Level 2         ~2.38 lb/h               ~19,500 BTU/h
+  #   Level 3         ~2.90 lb/h               ~23,780 BTU/h
+  #   Level 4         ~3.43 lb/h               ~28,125 BTU/h
+  #   Level 5 (High)   3.95 lb/h (published)   ~32,390 BTU/h
   - name: Pellet stove
     thermostat: climate.basement_basement_thermostat
     counts: [heating]
