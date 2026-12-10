@@ -23,6 +23,19 @@ The pause adds an `input_boolean` and a `counter`. The status needs an `input_se
 
 **Updating:** HA records where a blueprint came from. Push a new version here, then in Home Assistant use **⋮ → Re-import blueprint** on it. Automations made from it keep their settings.
 
-**Tests:** `tests/run.sh` installs Home Assistant (version pinned in the script) into a temporary venv. It runs HA's config check on the blueprint, then replays the scenarios in [`tests/sim.py`](tests/sim.py) against relay-like test lights that behave like a Shelly. It needs [uv](https://docs.astral.sh/uv/).
+## Heating and cooling run time and cost
+
+[`packages/hvac_runtime.yaml`](packages/hvac_runtime.yaml) turns thermostats into hours run and dollars spent per unit, for equipment that can't report its own use.
+
+- **Real run time.** It counts while the thermostat reports heating or cooling, not while it is merely set to heat.
+- **Cost.** Hours × usage per hour × price, for oil, pellets and electricity. Prices are editable in HA, and a change never rewrites past cost.
+- **Any period.** [`dashboards/hvac_runtime.yaml`](dashboards/hvac_runtime.yaml) has a date picker for a day, month, year or custom range.
+
+To reuse it, swap in your own `climate` entities in the "calling" sensors. [`packages/ha_blueprints_sync.yaml`](packages/ha_blueprints_sync.yaml) adds the dashboard and an **Update from GitHub** script, for an HA that has this repo cloned to `/config/ha-blueprints`.
+
+## Testing
+
+- **`tests/run.sh`** installs Home Assistant (version pinned in the script) into a temporary venv and runs HA's config check. It then replays the scenarios in [`tests/sim.py`](tests/sim.py), against relay-like test lights that behave like a Shelly, and [`tests/hvac_sim.py`](tests/hvac_sim.py). Run one set with `tests/run.sh lights` or `tests/run.sh hvac`. It needs [uv](https://docs.astral.sh/uv/).
+- **`tests/docker.sh up`** starts a throwaway Home Assistant of the same version in Docker, with this repo mounted, fake thermostats and two weeks of made-up data. Use it to see dashboards before they reach the house. `tests/docker.sh down` deletes it.
 
 [SETUP.md](SETUP.md) has the notes for my own install.

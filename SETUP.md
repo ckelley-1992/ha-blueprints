@@ -150,6 +150,73 @@ Without a wall switch sensor, Apple Home changes show as **Wall switch**.
 
 **Not in the dashboard yet:** the driveway's ownership toggle and the garage's Eve occupancy sensor. Their entity IDs didn't come up in the search, and they can be added from the dashboard editor.
 
+## 8. Heating & Cooling: run time and cost
+[`packages/hvac_runtime.yaml`](packages/hvac_runtime.yaml) counts how long each unit is really calling and what that costs. [`dashboards/hvac_runtime.yaml`](dashboards/hvac_runtime.yaml) shows it. HA reads both straight from this repo, so there is nothing to paste.
+
+| Unit | Follows | Counts while it reports |
+|---|---|---|
+| Space heater | `climate.garage_garage_thermostat` | heating |
+| Pellet stove | `climate.basement_basement_thermostat` | heating |
+| Boiler | `climate.hallway_hallway_thermostat` | heating |
+| Central AC | `climate.hallway_hallway_thermostat` | cooling |
+| Shed AC | `climate.150633093852703_climate` | cooling, drying, heating or defrosting |
+
+"Idle" never counts, even with the thermostat set to heat.
+
+**1. Install it (once).**
+1. Install the **Terminal & SSH** app (Settings → Apps), open it, and run:
+   ```bash
+   git clone https://github.com/ckelley-1992/ha-blueprints.git /config/ha-blueprints
+   ```
+   If it can't find `git`, run `apk add git` first.
+2. In File editor, open `configuration.yaml` and add the `packages` line. If there is already a `homeassistant:` block, put the line inside it instead of adding a second block.
+   ```yaml
+   homeassistant:
+     packages: !include_dir_named ha-blueprints/packages
+   ```
+3. Go to Developer tools → YAML → **Check configuration**. If it passes, restart HA.
+
+**Heating & Cooling** then shows up in the sidebar. Counting starts now; earlier run time can't be recovered.
+
+**2. Enter your prices and rates** at the bottom of the dashboard. Hours count without them, but cost stays 0. A change applies from then on and never rewrites past cost, so enter them early.
+
+| Setting | Start with |
+|---|---|
+| Electricity | Total bill ÷ kWh used, so delivery charges are included |
+| Oil | Price per gallon on the last delivery |
+| Pellets | Price per 40 lb bag (per ton: ÷ 50) |
+| Space heater | 7 kW |
+| Boiler | 0.95 gal/h. Weil-McLain's rating for a Gold size 3 (115,000 BTU/h) with a Beckett AFG, 0.85 × 45° B nozzle and 140 PSI. My replacement gun has the same nozzle and pressure |
+| Pellet stove | The manual's lb/h for the heat setting you use |
+| Central AC | Condenser plus air handler: volts × running amps ÷ 1000 |
+| Shed AC | Rated kW |
+
+**3. Check that it works.** Raise one thermostat until it calls. Its **Calling** tile turns on right away, and **Hours today** moves within a couple of minutes. Lower it again and both stop. Do the same for the shed AC next time you cool it: with the compressor off, its action should read `idle`. If the action is missing instead, HA can't see the compressor, and the whole time it's switched on counts.
+
+**4. Correct the rates with real use.**
+- **Boiler:** at each fill, gallons delivered ÷ boiler hours since the last fill. The burner cycles off during long calls, so expect a number below 0.95. The most this nozzle can burn is about 1.01 gal/h, so anything above that means oil is going somewhere else, such as hot water.
+- **Pellet stove:** bags burned × 40 ÷ hours.
+- **Hot water:** the tankless coil's oil isn't counted, because no thermostat calls for it. To check that it's small, compare two fills in summer: every gallon then is hot water and keeping the boiler warm. If it isn't small, subtract that many gallons per day before working out the boiler rate.
+
+**Getting updates from GitHub.** After a change is pushed, run the **Update from GitHub** script (Settings → Automations & scenes → Scripts, or add it to a dashboard). It tells you whether anything changed. Dashboards update on a page refresh; anything under `packages/` needs a restart. Make edits in the repo, not in `/config/ha-blueprints`: if both changed the same file, the update stops and leaves your copy alone.
+
+**Optional: load the Motion Lights dashboard the same way.** First delete the pasted one, since they share an address. Then add this to `configuration.yaml` and restart:
+```yaml
+lovelace:
+  dashboards:
+    motion-lights:
+      mode: yaml
+      title: Motion Lights
+      icon: mdi:motion-sensor
+      show_in_sidebar: true
+      filename: ha-blueprints/dashboards/motion_lights.yaml
+```
+
+**Good to know**
+- Time while HA is restarting, or while a thermostat is offline, isn't counted.
+- If Google stops sending updates during a call, a unit can look stuck on. **Calling** shows how long it has been running.
+- The shed AC's compressor changes speed, so its cost at rated kW reads high.
+
 ## Garage door (Apple Home): recommendation
 HA can't tell your Apple Home door automation apart from you pressing the switch. If Apple Home turns the garage light on before HA's motion does, HA treats it as manual and leaves it on. Motion already fires as the door opens, so **removing the light from the Apple Home door automation** lets HA handle it consistently.
 

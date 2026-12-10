@@ -1,0 +1,354 @@
+# Run time and cost for each piece of heating and cooling equipment.
+# Install: copy to /config/packages/hvac_runtime.yaml (see SETUP.md, section 8).
+#
+# Each unit is built the same way:
+#   binary_sensor.<unit>_calling       is it running right now?
+#   sensor.<unit>_running              the same, as 1 or 0
+#   sensor.<unit>_cost_rate            what it costs right now, in USD per hour
+#   sensor.<unit>_hours                total hours since install
+#   sensor.<unit>_cost                 total cost since install
+#   sensor.<unit>_hours_today          resets at midnight
+#
+# To point a unit at a different thermostat, change its climate entity in the
+# "calling" sensors below. That is the only place each one appears.
+
+# ---------------- Prices and usage rates ----------------
+# Set these on the dashboard. They start at 0, so cost stays 0 until you do.
+# No "initial:" on purpose: with it, a restart would overwrite your values.
+input_number:
+  hvac_price_electricity:
+    name: Electricity price
+    icon: mdi:flash
+    min: 0
+    max: 5
+    step: 0.0001
+    mode: box
+    unit_of_measurement: USD/kWh
+  hvac_price_oil:
+    name: Oil price
+    icon: mdi:barrel
+    min: 0
+    max: 20
+    step: 0.001
+    mode: box
+    unit_of_measurement: USD/gal
+  hvac_price_pellets:
+    name: Pellet price (40 lb bag)
+    icon: mdi:sack
+    min: 0
+    max: 50
+    step: 0.01
+    mode: box
+    unit_of_measurement: USD/bag
+  hvac_rate_space_heater:
+    name: Space heater power
+    icon: mdi:radiator
+    min: 0
+    max: 50
+    step: 0.01
+    mode: box
+    unit_of_measurement: kW
+  hvac_rate_pellet_stove:
+    name: Pellet stove burn rate
+    icon: mdi:fireplace
+    min: 0
+    max: 20
+    step: 0.01
+    mode: box
+    unit_of_measurement: lb/h
+  hvac_rate_boiler:
+    name: Boiler burn rate
+    icon: mdi:water-boiler
+    min: 0
+    max: 5
+    step: 0.001
+    mode: box
+    unit_of_measurement: gal/h
+  hvac_rate_central_ac:
+    name: Central AC power
+    icon: mdi:air-conditioner
+    min: 0
+    max: 50
+    step: 0.01
+    mode: box
+    unit_of_measurement: kW
+  hvac_rate_shed_ac:
+    name: Shed AC power
+    icon: mdi:air-conditioner
+    min: 0
+    max: 50
+    step: 0.01
+    mode: box
+    unit_of_measurement: kW
+
+template:
+  # ---------------- Is it calling? ----------------
+  # hvac_action is what the equipment is doing, not what the thermostat is set
+  # to. When a thermostat is offline the action is missing and the sensor goes
+  # "unknown", so that time is not counted.
+  - binary_sensor:
+      - name: Space heater calling
+        unique_id: hvac_space_heater_calling
+        default_entity_id: binary_sensor.space_heater_calling
+        device_class: running
+        state: >-
+          {% set action = state_attr('climate.garage_garage_thermostat', 'hvac_action') %}
+          {{ none if action is none else action == 'heating' }}
+      - name: Pellet stove calling
+        unique_id: hvac_pellet_stove_calling
+        default_entity_id: binary_sensor.pellet_stove_calling
+        device_class: running
+        state: >-
+          {% set action = state_attr('climate.basement_basement_thermostat', 'hvac_action') %}
+          {{ none if action is none else action == 'heating' }}
+      - name: Boiler calling
+        unique_id: hvac_boiler_calling
+        default_entity_id: binary_sensor.boiler_calling
+        device_class: running
+        state: >-
+          {% set action = state_attr('climate.hallway_hallway_thermostat', 'hvac_action') %}
+          {{ none if action is none else action == 'heating' }}
+      - name: Central AC calling
+        unique_id: hvac_central_ac_calling
+        default_entity_id: binary_sensor.central_ac_calling
+        device_class: running
+        state: >-
+          {% set action = state_attr('climate.hallway_hallway_thermostat', 'hvac_action') %}
+          {{ none if action is none else action == 'cooling' }}
+      # The Midea integration takes the action from the compressor speed. It
+      # reports no action in auto mode while the compressor runs, or if the
+      # unit doesn't report compressor data. Then any mode that uses the
+      # compressor counts as running.
+      - name: Shed AC calling
+        unique_id: hvac_shed_ac_calling
+        default_entity_id: binary_sensor.shed_ac_calling
+        device_class: running
+        state: >-
+          {% set ac = 'climate.150633093852703_climate' %}
+          {% set action = state_attr(ac, 'hvac_action') %}
+          {% if not has_value(ac) %}
+            {{ none }}
+          {% elif action is none %}
+            {{ states(ac) not in ['off', 'fan_only'] }}
+          {% else %}
+            {{ action in ['cooling', 'drying', 'heating', 'defrosting'] }}
+          {% endif %}
+
+  # ---------------- 1 while running, 0 while not ----------------
+  # The unit is "hours run per hour", so adding it up over time gives hours.
+  - sensor:
+      - name: Space heater running
+        unique_id: hvac_space_heater_running
+        default_entity_id: sensor.space_heater_running
+        unit_of_measurement: h/h
+        availability: "{{ has_value('binary_sensor.space_heater_calling') }}"
+        state: "{{ is_state('binary_sensor.space_heater_calling', 'on') | int }}"
+      - name: Pellet stove running
+        unique_id: hvac_pellet_stove_running
+        default_entity_id: sensor.pellet_stove_running
+        unit_of_measurement: h/h
+        availability: "{{ has_value('binary_sensor.pellet_stove_calling') }}"
+        state: "{{ is_state('binary_sensor.pellet_stove_calling', 'on') | int }}"
+      - name: Boiler running
+        unique_id: hvac_boiler_running
+        default_entity_id: sensor.boiler_running
+        unit_of_measurement: h/h
+        availability: "{{ has_value('binary_sensor.boiler_calling') }}"
+        state: "{{ is_state('binary_sensor.boiler_calling', 'on') | int }}"
+      - name: Central AC running
+        unique_id: hvac_central_ac_running
+        default_entity_id: sensor.central_ac_running
+        unit_of_measurement: h/h
+        availability: "{{ has_value('binary_sensor.central_ac_calling') }}"
+        state: "{{ is_state('binary_sensor.central_ac_calling', 'on') | int }}"
+      - name: Shed AC running
+        unique_id: hvac_shed_ac_running
+        default_entity_id: sensor.shed_ac_running
+        unit_of_measurement: h/h
+        availability: "{{ has_value('binary_sensor.shed_ac_calling') }}"
+        state: "{{ is_state('binary_sensor.shed_ac_calling', 'on') | int }}"
+
+  # ---------------- What it costs right now ----------------
+  - sensor:
+      - name: Space heater cost rate
+        unique_id: hvac_space_heater_cost_rate
+        default_entity_id: sensor.space_heater_cost_rate
+        icon: mdi:cash-clock
+        unit_of_measurement: USD/h
+        availability: "{{ has_value('sensor.space_heater_running') }}"
+        state: >-
+          {{ (states('sensor.space_heater_running') | float(0)
+              * states('input_number.hvac_rate_space_heater') | float(0)
+              * states('input_number.hvac_price_electricity') | float(0)) | round(4) }}
+      - name: Pellet stove cost rate
+        unique_id: hvac_pellet_stove_cost_rate
+        default_entity_id: sensor.pellet_stove_cost_rate
+        icon: mdi:cash-clock
+        unit_of_measurement: USD/h
+        availability: "{{ has_value('sensor.pellet_stove_running') }}"
+        state: >-
+          {{ (states('sensor.pellet_stove_running') | float(0)
+              * states('input_number.hvac_rate_pellet_stove') | float(0) / 40
+              * states('input_number.hvac_price_pellets') | float(0)) | round(4) }}
+      - name: Boiler cost rate
+        unique_id: hvac_boiler_cost_rate
+        default_entity_id: sensor.boiler_cost_rate
+        icon: mdi:cash-clock
+        unit_of_measurement: USD/h
+        availability: "{{ has_value('sensor.boiler_running') }}"
+        state: >-
+          {{ (states('sensor.boiler_running') | float(0)
+              * states('input_number.hvac_rate_boiler') | float(0)
+              * states('input_number.hvac_price_oil') | float(0)) | round(4) }}
+      - name: Central AC cost rate
+        unique_id: hvac_central_ac_cost_rate
+        default_entity_id: sensor.central_ac_cost_rate
+        icon: mdi:cash-clock
+        unit_of_measurement: USD/h
+        availability: "{{ has_value('sensor.central_ac_running') }}"
+        state: >-
+          {{ (states('sensor.central_ac_running') | float(0)
+              * states('input_number.hvac_rate_central_ac') | float(0)
+              * states('input_number.hvac_price_electricity') | float(0)) | round(4) }}
+      - name: Shed AC cost rate
+        unique_id: hvac_shed_ac_cost_rate
+        default_entity_id: sensor.shed_ac_cost_rate
+        icon: mdi:cash-clock
+        unit_of_measurement: USD/h
+        availability: "{{ has_value('sensor.shed_ac_running') }}"
+        state: >-
+          {{ (states('sensor.shed_ac_running') | float(0)
+              * states('input_number.hvac_rate_shed_ac') | float(0)
+              * states('input_number.hvac_price_electricity') | float(0)) | round(4) }}
+      # An offline unit adds 0, so one dropout doesn't stop the total.
+      - name: Heating and cooling cost rate
+        unique_id: hvac_total_cost_rate
+        default_entity_id: sensor.heating_and_cooling_cost_rate
+        icon: mdi:cash-clock
+        unit_of_measurement: USD/h
+        state: >-
+          {{ ['sensor.space_heater_cost_rate', 'sensor.pellet_stove_cost_rate',
+              'sensor.boiler_cost_rate', 'sensor.central_ac_cost_rate',
+              'sensor.shed_ac_cost_rate']
+             | map('states') | map('float', 0) | sum | round(4) }}
+
+# ---------------- Totals since install ----------------
+# "left" counts a call from the moment it starts to the moment it ends. While a
+# call is in progress, the totals move once a minute.
+sensor:
+  - platform: integration
+    name: Space heater hours
+    unique_id: hvac_space_heater_hours
+    source: sensor.space_heater_running
+    device_class: duration
+    method: left
+    round: 2
+    max_sub_interval: "00:01:00"
+  - platform: integration
+    name: Pellet stove hours
+    unique_id: hvac_pellet_stove_hours
+    source: sensor.pellet_stove_running
+    device_class: duration
+    method: left
+    round: 2
+    max_sub_interval: "00:01:00"
+  - platform: integration
+    name: Boiler hours
+    unique_id: hvac_boiler_hours
+    source: sensor.boiler_running
+    device_class: duration
+    method: left
+    round: 2
+    max_sub_interval: "00:01:00"
+  - platform: integration
+    name: Central AC hours
+    unique_id: hvac_central_ac_hours
+    source: sensor.central_ac_running
+    device_class: duration
+    method: left
+    round: 2
+    max_sub_interval: "00:01:00"
+  - platform: integration
+    name: Shed AC hours
+    unique_id: hvac_shed_ac_hours
+    source: sensor.shed_ac_running
+    device_class: duration
+    method: left
+    round: 2
+    max_sub_interval: "00:01:00"
+  - platform: integration
+    name: Space heater cost
+    unique_id: hvac_space_heater_cost
+    source: sensor.space_heater_cost_rate
+    device_class: monetary
+    method: left
+    round: 2
+    max_sub_interval: "00:01:00"
+  - platform: integration
+    name: Pellet stove cost
+    unique_id: hvac_pellet_stove_cost
+    source: sensor.pellet_stove_cost_rate
+    device_class: monetary
+    method: left
+    round: 2
+    max_sub_interval: "00:01:00"
+  - platform: integration
+    name: Boiler cost
+    unique_id: hvac_boiler_cost
+    source: sensor.boiler_cost_rate
+    device_class: monetary
+    method: left
+    round: 2
+    max_sub_interval: "00:01:00"
+  - platform: integration
+    name: Central AC cost
+    unique_id: hvac_central_ac_cost
+    source: sensor.central_ac_cost_rate
+    device_class: monetary
+    method: left
+    round: 2
+    max_sub_interval: "00:01:00"
+  - platform: integration
+    name: Shed AC cost
+    unique_id: hvac_shed_ac_cost
+    source: sensor.shed_ac_cost_rate
+    device_class: monetary
+    method: left
+    round: 2
+    max_sub_interval: "00:01:00"
+  - platform: integration
+    name: Heating and cooling cost
+    unique_id: hvac_total_cost
+    source: sensor.heating_and_cooling_cost_rate
+    device_class: monetary
+    method: left
+    round: 2
+    max_sub_interval: "00:01:00"
+
+# ---------------- Today's hours ----------------
+utility_meter:
+  space_heater_hours_today:
+    name: Space heater hours today
+    unique_id: hvac_space_heater_hours_today
+    source: sensor.space_heater_hours
+    cycle: daily
+  pellet_stove_hours_today:
+    name: Pellet stove hours today
+    unique_id: hvac_pellet_stove_hours_today
+    source: sensor.pellet_stove_hours
+    cycle: daily
+  boiler_hours_today:
+    name: Boiler hours today
+    unique_id: hvac_boiler_hours_today
+    source: sensor.boiler_hours
+    cycle: daily
+  central_ac_hours_today:
+    name: Central AC hours today
+    unique_id: hvac_central_ac_hours_today
+    source: sensor.central_ac_hours
+    cycle: daily
+  shed_ac_hours_today:
+    name: Shed AC hours today
+    unique_id: hvac_shed_ac_hours_today
+    source: sensor.shed_ac_hours
+    cycle: daily

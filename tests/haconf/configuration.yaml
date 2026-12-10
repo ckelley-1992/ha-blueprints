@@ -5,6 +5,8 @@ homeassistant:
   elevation: 10
   unit_system: us_customary
   time_zone: America/New_York
+  packages:
+    hvac_runtime: !include packages/hvac_runtime.yaml
 
 input_boolean:
   is_dark:

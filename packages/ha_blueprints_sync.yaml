@@ -1,0 +1,43 @@
+# Keeps Home Assistant in step with this GitHub repo, so nothing gets pasted.
+# Expects the repo to be cloned to /config/ha-blueprints (see SETUP.md, section 8).
+
+# The dashboard is read straight from the repo. Edit it there, not in the UI.
+lovelace:
+  dashboards:
+    heating-cooling:
+      mode: yaml
+      title: Heating & Cooling
+      icon: mdi:home-thermometer
+      show_in_sidebar: true
+      filename: ha-blueprints/dashboards/hvac_runtime.yaml
+
+# --ff-only: if files were edited on the HA side, stop instead of merging.
+shell_command:
+  update_ha_blueprints: git -C /config/ha-blueprints pull --ff-only
+
+script:
+  update_ha_blueprints:
+    alias: Update from GitHub
+    description: Pulls the latest ha-blueprints and says whether a restart is needed.
+    icon: mdi:github
+    mode: single
+    sequence:
+      - action: shell_command.update_ha_blueprints
+        response_variable: pull
+      - action: persistent_notification.create
+        data:
+          notification_id: update_ha_blueprints
+          title: Update from GitHub
+          message: >-
+            {% if pull.returncode != 0 %}
+            The update failed and nothing changed.
+
+            {{ pull.stderr }}
+            {% elif 'Already up to date' in pull.stdout %}
+            Already up to date.
+            {% else %}
+            Updated. Dashboard changes show after a page refresh. Restart Home
+            Assistant to apply anything under packages/.
+
+            {{ pull.stdout }}
+            {% endif %}
