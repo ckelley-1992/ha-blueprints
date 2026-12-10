@@ -1,0 +1,84 @@
+# Config for the throwaway Home Assistant started by tests/docker.sh.
+homeassistant:
+  name: ha-blueprints test
+  latitude: 42.36
+  longitude: -71.06
+  elevation: 10
+  unit_system: us_customary
+  time_zone: America/New_York
+  currency: USD
+  # The same line a real install uses.
+  packages: !include_dir_named ha-blueprints/packages
+
+# default_config without the parts that look for devices on the network.
+config:
+energy:
+frontend:
+history:
+logbook:
+recorder:
+  commit_interval: 1
+
+# The optional tracked copy of the Motion Lights dashboard (SETUP.md, section 8).
+# Its lights don't exist here, so its cards say "Entity not found".
+lovelace:
+  dashboards:
+    motion-lights:
+      mode: yaml
+      title: Motion Lights
+      icon: mdi:motion-sensor
+      show_in_sidebar: true
+      filename: ha-blueprints/dashboards/motion_lights.yaml
+
+# Pick what each fake thermostat is doing; the fake climates below follow it.
+input_select:
+  garage_action:
+    name: Garage thermostat is
+    options: &actions [idle, heating, cooling, fan, "off", offline]
+  basement_action:
+    name: Basement thermostat is
+    options: *actions
+  hallway_action:
+    name: Hallway thermostat is
+    options: *actions
+  shed_action:
+    name: Shed AC is
+    options: *actions
+
+# Stand-ins with the same entity IDs as the real ones.
+template:
+  - climate:
+      - name: Garage Thermostat
+        unique_id: fake_garage
+        default_entity_id: climate.garage_garage_thermostat
+        availability: "{{ not is_state('input_select.garage_action', 'offline') }}"
+        hvac_modes: "{{ ['off', 'heat'] }}"
+        hvac_mode: "{{ 'off' if is_state('input_select.garage_action', 'off') else 'heat' }}"
+        hvac_action: "{{ states('input_select.garage_action') }}"
+        set_hvac_mode: []
+      - name: Basement Thermostat
+        unique_id: fake_basement
+        default_entity_id: climate.basement_basement_thermostat
+        availability: "{{ not is_state('input_select.basement_action', 'offline') }}"
+        hvac_modes: "{{ ['off', 'heat'] }}"
+        hvac_mode: "{{ 'off' if is_state('input_select.basement_action', 'off') else 'heat' }}"
+        hvac_action: "{{ states('input_select.basement_action') }}"
+        set_hvac_mode: []
+      - name: Hallway Thermostat
+        unique_id: fake_hallway
+        default_entity_id: climate.hallway_hallway_thermostat
+        availability: "{{ not is_state('input_select.hallway_action', 'offline') }}"
+        hvac_modes: "{{ ['off', 'heat', 'cool'] }}"
+        hvac_mode: >-
+          {{ {'off': 'off', 'cooling': 'cool'}.get(states('input_select.hallway_action'), 'heat') }}
+        hvac_action: "{{ states('input_select.hallway_action') }}"
+        set_hvac_mode: []
+      - name: Shed AC
+        unique_id: fake_shed
+        default_entity_id: climate.150633093852703_climate
+        availability: "{{ not is_state('input_select.shed_action', 'offline') }}"
+        hvac_modes: "{{ ['off', 'heat', 'cool', 'fan_only'] }}"
+        hvac_mode: >-
+          {{ {'off': 'off', 'heating': 'heat', 'fan': 'fan_only'}.get(states('input_select.shed_action'), 'cool') }}
+        hvac_action: "{{ states('input_select.shed_action') }}"
+        set_hvac_mode: []

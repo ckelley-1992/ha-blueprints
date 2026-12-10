@@ -1,0 +1,49 @@
+# Equipment for tests/hvac_sim.py, separate from the real list so that changing
+# your own units never breaks the tests.
+fuels:
+  electricity: {priced_per: kWh}
+  oil: {priced_per: gal}
+  pellets: {priced_per: ton}
+  # One of every pricing unit, for the fuel checks.
+  propane: {priced_per: gal, price: 3.00}
+  gas_therm: {type: natural_gas, priced_per: therm, price: 1.50}
+  gas_ccf: {type: natural_gas, priced_per: CCF, price: 1.40}
+  pellets_lb: {type: pellets, priced_per: lb, price: 0.20}
+  pellets_bag: {type: pellets, priced_per: bag, price: 8.00}
+  pellets_ton: {type: pellets, priced_per: ton, price: 400}
+  power: {type: electricity, priced_per: kWh, price: 0.30}
+  heating_oil: {type: oil, priced_per: gal, price: 4.00}
+
+units:
+  - {name: Space heater, thermostat: climate.garage, counts: [heating], fuel: electricity, uses: 7 kW}
+  - {name: Pellet stove, thermostat: climate.basement, counts: [heating], fuel: pellets, uses: lb/h}
+  - {name: Boiler, thermostat: climate.hallway, counts: [heating], fuel: oil, uses: 0.95 gal/h}
+  - {name: Central AC, thermostat: climate.hallway, counts: [cooling], fuel: electricity, uses: kW}
+  - name: Shed AC
+    thermostat: climate.shed
+    counts: [cooling, drying, heating, defrosting]
+    if_no_action: running
+    fuel: electricity
+    uses: kW
+
+  # Keeps burning for 3 seconds after a call.
+  - name: Auto off stove
+    thermostat: climate.auto_off
+    counts: [heating]
+    fuel: pellets_ton
+    uses: 2 lb/h
+    after_call: {minutes: 0.05, uses: 1.6 lb/h}
+
+  # Every usage unit against every pricing unit. Expected costs are in hvac_sim.py.
+  - {name: Oil gal, thermostat: climate.fuels, counts: [heating], fuel: heating_oil, uses: 1 gal/h}
+  - {name: Oil BTU, thermostat: climate.fuels, counts: [heating], fuel: heating_oil, uses: "138,500 BTU/h"}
+  - {name: Propane gal, thermostat: climate.fuels, counts: [heating], fuel: propane, uses: 2 gal/h}
+  - {name: Propane BTU, thermostat: climate.fuels, counts: [heating], fuel: propane, uses: "91,500 BTU/h"}
+  - {name: Gas BTU therm, thermostat: climate.fuels, counts: [heating], fuel: gas_therm, uses: "100,000 BTU/h"}
+  - {name: Gas therm, thermostat: climate.fuels, counts: [heating], fuel: gas_therm, uses: 2 therm/h}
+  - {name: Gas BTU CCF, thermostat: climate.fuels, counts: [heating], fuel: gas_ccf, uses: "103,600 BTU/h"}
+  - {name: Pellets lb, thermostat: climate.fuels, counts: [heating], fuel: pellets_lb, uses: 2 lb/h}
+  - {name: Pellets bag, thermostat: climate.fuels, counts: [heating], fuel: pellets_bag, uses: 2 lb/h}
+  - {name: Pellets ton, thermostat: climate.fuels, counts: [heating], fuel: pellets_ton, uses: 2 lb/h}
+  - {name: Power kW, thermostat: climate.fuels, counts: [heating], fuel: power, uses: 7 kW}
+  - {name: Power W, thermostat: climate.fuels, counts: [heating], fuel: power, uses: 1500 W}

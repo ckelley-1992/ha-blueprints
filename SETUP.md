@@ -112,6 +112,129 @@ Each light gets a dropdown that shows what made its last on or off:
 
 With a wall switch sensor set, pause counts only wall flips, so the HA app and Apple Home never count toward pausing. Without one, HA can't tell Apple Home from the wall switch, and both show as **Wall switch**.
 
+## 7. Motion Lights dashboard
+[`dashboards/motion_lights.yaml`](dashboards/motion_lights.yaml) shows one section per room:
+- the light, and what triggered its last on/off;
+- the wall switch;
+- the motion sensors;
+- "Held by motion" and the minimum on-time countdown, shown only while active;
+- the pause toggle;
+- a 24-hour history graph for the deck and driveway.
+
+Badges at the top appear only while a room's motion is paused.
+
+**1. Create the four dropdowns.** Use exactly these names, so the entity IDs match the dashboard. Each needs the options `Automation`, `Software` and `Wall switch`.
+
+| Helper name | Entity ID it creates |
+|---|---|
+| Deck Light Triggered By | `input_select.deck_light_triggered_by` |
+| Driveway Light Triggered By | `input_select.driveway_light_triggered_by` |
+| Garage Lights Triggered By | `input_select.garage_lights_triggered_by` |
+| Shed Light Triggered By | `input_select.shed_light_triggered_by` |
+
+**2. Set them in each room's motion automation** under **Dashboard status (optional)**:
+
+| Room | Triggered by | Wall switch sensor |
+|---|---|---|
+| Deck | Deck Light Triggered By | `binary_sensor.decklight_input_0_input` |
+| Garage | Garage Lights Triggered By | `binary_sensor.garagelights_input_0_input` (only once the garage Shelly is in Edge mode, see section 0) |
+| Driveway | Driveway Light Triggered By | leave empty (`binary_sensor.driveway_light_occupancy` is the RAB motion sensor, not a switch) |
+| Shed | Shed Light Triggered By | leave empty (no switch input exposed) |
+
+Without a wall switch sensor, Apple Home changes show as **Wall switch**.
+
+**3. Create the dashboard.**
+1. Go to Settings → Dashboards → **Add dashboard** → *New dashboard from scratch*, name it "Motion Lights", and show it in the sidebar.
+2. Open it, then go to **✎ → ⋮ → Raw configuration editor**.
+3. Replace everything with the file's contents and save. This editor is in the browser, so pasting works normally.
+
+**Not in the dashboard yet:** the driveway's ownership toggle and the garage's Eve occupancy sensor. Their entity IDs didn't come up in the search, and they can be added from the dashboard editor.
+
+## 8. Heating & Cooling: run time and cost
+Counts how long each unit is really calling and what that costs. The equipment is listed in [`hvac/units.yaml`](hvac/units.yaml), and `hvac/generate.py` turns that list into the [package](packages/hvac_runtime.yaml) and [dashboard](dashboards/hvac_runtime.yaml). HA reads those two straight from this repo, so there is nothing to paste.
+
+| Unit | Follows | Counts while it reports |
+|---|---|---|
+| Space heater | `climate.garage_garage_thermostat` | heating |
+| Pellet stove | `climate.basement_basement_thermostat` | heating |
+| Boiler | `climate.hallway_hallway_thermostat` | heating |
+| Central AC | `climate.hallway_hallway_thermostat` | cooling |
+| Shed AC | `climate.150633093852703_climate` | cooling, drying, heating or defrosting |
+
+"Idle" never counts, even with the thermostat set to heat.
+
+**1. Install it (once).**
+1. Install the **Terminal & SSH** app (Settings → Apps), open it, and run:
+   ```bash
+   git clone https://github.com/ckelley-1992/ha-blueprints.git /config/ha-blueprints
+   ```
+   If it can't find `git`, run `apk add git` first.
+2. In File editor, open `configuration.yaml` and add the `packages` line. If there is already a `homeassistant:` block, put the line inside it instead of adding a second block.
+   ```yaml
+   homeassistant:
+     packages: !include_dir_named ha-blueprints/packages
+   ```
+3. Go to Developer tools → YAML → **Check configuration**. If it passes, restart HA.
+
+**Heating & Cooling** then shows up in the sidebar. Counting starts now; earlier run time can't be recovered.
+
+**2. Enter your prices and usage** at the bottom of the dashboard. Hours count without them, but cost stays 0. A change applies from then on and never rewrites past cost, so enter them early. Numbers given in `units.yaml` (space heater, boiler and pellet stove) are filled in when HA starts, but only where the box is 0.
+
+| Setting | Start with |
+|---|---|
+| Electricity | Total bill ÷ kWh used, so delivery charges are included |
+| Oil | Price per gallon on the last delivery |
+| Pellets | Price per ton, delivered. To enter a price per bag or lb instead, change `priced_per` in `units.yaml` |
+| Space heater | 7 kW |
+| Boiler | 0.95 gal/h. Weil-McLain's rating for a Gold size 3 (115,000 BTU/h) with a Beckett AFG, 0.85 × 45° B nozzle and 140 PSI. My replacement gun has the same nozzle and pressure |
+| Pellet stove | 1.8 lb/h for my Enviro EF5 on heat level 2 (see below). Change it when you change the level; cost so far stays put |
+| Pellet stove, after a call | 1.4 lb/h, its low setting |
+| Central AC | Condenser plus air handler: volts × running amps ÷ 1000 |
+| Shed AC | Rated kW |
+
+**3. Check that it works.** Raise one thermostat until it calls. Its **Calling** tile turns on right away, and **Hours today** moves within a couple of minutes. Lower it again and both stop. Do the same for the shed AC next time you cool it: with the compressor off, its action should read `idle`. If the action is missing instead, HA can't see the compressor, and the whole time it's switched on counts.
+
+**4. Correct the usage with real fuel.**
+- **Boiler:** at each fill, gallons delivered ÷ boiler hours since the last fill. The burner cycles off during long calls, so expect a number below 0.95. The most this nozzle can burn is about 1.01 gal/h, so anything above that means oil is going somewhere else, such as hot water.
+- **Pellet stove:** run it on one heat level with the thermostat calling the whole time. Fill the hopper to a mark, and later time how long one 40 lb bag takes to bring it back there. 40 ÷ hours is the lb/h: 20 hours is 2, 16 hours is 2.5.
+
+  The starting numbers come from Enviro's auger timing. The auger runs 3 seconds per cycle, so a level's share of the maximum is the level 5 cycle ÷ its own cycle:
+
+  | Heat level | Cycle (green light to green light) | Share of maximum | lb/h |
+  |---|---|---|---|
+  | 1 (low) | 11.5 s | 35% | 1.4 |
+  | 2 | 9.06 s | 45% | 1.8 |
+  | 3 | 7.07 s | 58% | 2.3 |
+  | 4 | 5.09 s | 80% | 3.2 |
+  | 5 | 4.07 s | 100% | 3.95 |
+
+  The 3.95 is the European Evolution's rated maximum, the only lb/h figure I found, taken as level 5. If a timed bag gives a different number, scale the rest by the same amount. The timing is from Enviro's [service manual](https://enviro.com/custom_content/docs/manuals/C-12145%20Instruction%20PELLET%20Service%20Manual.pdf), table 3, with the feed trim at its factory setting (4).
+- **Hot water:** the tankless coil's oil isn't counted, because no thermostat calls for it. To check that it's small, compare two fills in summer: every gallon then is hot water and keeping the boiler warm. If it isn't small, subtract that many gallons per day before working out the boiler's usage.
+
+**Changing the equipment.** Edit `hvac/units.yaml`, run `hvac/generate.py`, commit all three files and push, then update HA as below and restart.
+- **Different fuel, unit or thermostat:** hours and cost carry on. If the fuel or unit is new, its box on the dashboard starts from the number in `units.yaml`, or 0.
+- **Renamed unit:** it counts as a new one and starts from 0, so pick names you'll keep.
+
+**Getting updates from GitHub.** After a change is pushed, run the **Update from GitHub** script (Settings → Automations & scenes → Scripts, or add it to a dashboard). It tells you whether anything changed. Dashboards update on a page refresh; anything under `packages/` needs a restart. Make edits in the repo, not in `/config/ha-blueprints`: if both changed the same file, the update stops and leaves your copy alone.
+
+**Optional: load the Motion Lights dashboard the same way.** First delete the pasted one, since they share an address. Then add this to `configuration.yaml` and restart:
+```yaml
+lovelace:
+  dashboards:
+    motion-lights:
+      mode: yaml
+      title: Motion Lights
+      icon: mdi:motion-sensor
+      show_in_sidebar: true
+      filename: ha-blueprints/dashboards/motion_lights.yaml
+```
+
+**Good to know**
+- Time while HA is restarting, or while a thermostat is offline, isn't counted.
+- If Google stops sending updates during a call, a unit can look stuck on. **Calling** shows how long it has been running.
+- The pellet stove's thermostat switch is on Auto/Off, so after a call it burns on low for 30 minutes and then shuts down. That adds to its cost but not its hours. If heat is called again sooner, only the minutes spent on low are added, and it goes back to the full rate. If you move the switch to High/Low, this no longer fits: it then stays on low until the next call.
+- The shed AC's compressor changes speed, so its cost at rated kW reads high.
+
 ## Garage door (Apple Home): recommendation
 HA can't tell your Apple Home door automation apart from you pressing the switch. If Apple Home turns the garage light on before HA's motion does, HA treats it as manual and leaves it on. Motion already fires as the door opens, so **removing the light from the Apple Home door automation** lets HA handle it consistently.
 
