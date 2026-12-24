@@ -32,7 +32,7 @@ fuels:
 # It adds to the cost, not to the hours. A new call cuts it short.
 units:
   - name: Garage Heater
-    thermostat: climate.garage_garage_thermostat
+    thermostat: nestlocal_09aa01aj202404qc_thermostat 
     counts: [heating]
     fuel: electricity
     uses: 7 kW
