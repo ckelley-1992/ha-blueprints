@@ -137,7 +137,7 @@ template:
         default_entity_id: binary_sensor.pellet_stove_calling
         device_class: running
         state: >-
-          {% set action = state_attr('climate.basement_basement_thermostat', 'hvac_action') %}
+          {% set action = state_attr('climate.nestlocal_09aa01ac291703xu_thermostat', 'hvac_action') %}
           {{ none if action is none else action in ['heating'] }}
       # Stays on for a while after a call, unless the next one starts first.
       - name: Pellet stove in use

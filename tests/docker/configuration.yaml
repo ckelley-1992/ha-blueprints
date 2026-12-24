@@ -58,7 +58,7 @@ template:
         set_hvac_mode: []
       - name: Basement Thermostat
         unique_id: fake_basement
-        default_entity_id: climate.basement_basement_thermostat
+        default_entity_id: climate.nestlocal_09aa01ac291703xu_thermostat
         availability: "{{ not is_state('input_select.basement_action', 'offline') }}"
         hvac_modes: "{{ ['off', 'heat'] }}"
         hvac_mode: "{{ 'off' if is_state('input_select.basement_action', 'off') else 'heat' }}"

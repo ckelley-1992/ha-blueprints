@@ -50,7 +50,7 @@ units:
   #   Level 4         ~3.43 lb/h               ~28,125 BTU/h
   #   Level 5 (High)   3.95 lb/h (published)   ~32,390 BTU/h
   - name: Pellet stove
-    thermostat: climate.basement_basement_thermostat
+    thermostat: climate.nestlocal_09aa01ac291703xu_thermostat  # Nest on unfr0zen firmware, over MQTT
     counts: [heating]
     fuel: pellets
     uses: 2.38 lb/h
