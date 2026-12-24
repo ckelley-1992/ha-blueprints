@@ -130,7 +130,7 @@ template:
         default_entity_id: binary_sensor.garage_heater_calling
         device_class: running
         state: >-
-          {% set action = state_attr('climate.garage_garage_thermostat', 'hvac_action') %}
+          {% set action = state_attr('climate.nestlocal_09aa01aj202404qc_thermostat', 'hvac_action') %}
           {{ none if action is none else action in ['heating'] }}
       - name: Pellet stove calling
         unique_id: hvac_pellet_stove_calling

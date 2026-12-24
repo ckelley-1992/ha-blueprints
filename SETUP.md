@@ -155,7 +155,7 @@ Counts how long each unit is really calling and what that costs. The equipment i
 
 | Unit | Follows | Counts while it reports |
 |---|---|---|
-| Garage Heater | `climate.garage_garage_thermostat` | heating |
+| Garage Heater | `climate.nestlocal_09aa01aj202404qc_thermostat` | heating |
 | Pellet stove | `climate.nestlocal_09aa01ac291703xu_thermostat` | heating |
 | Boiler | `climate.hallway_hallway_thermostat` | heating |
 | Central AC | `climate.hallway_hallway_thermostat` | cooling |

@@ -50,7 +50,7 @@ template:
   - climate:
       - name: Garage Thermostat
         unique_id: fake_garage
-        default_entity_id: climate.garage_garage_thermostat
+        default_entity_id: climate.nestlocal_09aa01aj202404qc_thermostat
         availability: "{{ not is_state('input_select.garage_action', 'offline') }}"
         hvac_modes: "{{ ['off', 'heat'] }}"
         hvac_mode: "{{ 'off' if is_state('input_select.garage_action', 'off') else 'heat' }}"
