@@ -157,8 +157,8 @@ Counts how long each unit is really calling and what that costs. The equipment i
 |---|---|---|
 | Garage Heater | `climate.nestlocal_09aa01aj202404qc_thermostat` | heating |
 | Pellet stove | `climate.nestlocal_09aa01ac291703xu_thermostat` | heating |
-| Boiler | `climate.hallway_hallway_thermostat` | heating |
-| Central AC | `climate.hallway_hallway_thermostat` | cooling |
+| Boiler | `climate.nestlocal_09aa01af212009sm_thermostat` | heating |
+| Central AC | `climate.nestlocal_09aa01af212009sm_thermostat` | cooling |
 | Shed AC | `climate.150633093852703_climate` | cooling, drying, heating or defrosting |
 
 "Idle" never counts, even with the thermostat set to heat.
@@ -243,3 +243,19 @@ HA can't tell your Apple Home door automation apart from you pressing the switch
 
 ## Rollback
 Disable the v3 automation and re-enable the old one.
+
+## 9. Hallway thermostat in Apple Home
+[`packages/hallway_thermostat.yaml`](packages/hallway_thermostat.yaml) replaces the fan that HomeKit Bridge adds to the thermostat. That one shows as on whenever the thermostat isn't off, and as running whenever the boiler does.
+
+| Entity | What it does |
+|---|---|
+| `fan.house_fan` | On while the AC or the fan timer runs the blower. Turn it on to run the blower for the set time |
+| `select.nestlocal_09aa01af212009sm_fan_timer_duration` | That time, 15 minutes to 12 hours. Stays in HA |
+| `select.hallway_temperature_sensor` | Which sensor the thermostat goes by: Living Room, Bedroom or Backplate (its own) |
+
+1. Update HA from GitHub and restart it.
+2. Settings → Devices & services → HomeKit Bridge → Configure: include `fan.house_fan`, `select.hallway_temperature_sensor`, and the **Temperature** entity of each Nest sensor.
+
+In Apple Home the picker is one tile with three switches, and turning one on turns the others off. The thermostat card in HA no longer has a fan setting, so use House fan there too.
+
+The sensor names and serial numbers are written into the package. If a sensor is renamed or replaced, change them there.

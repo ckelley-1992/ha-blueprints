@@ -1,0 +1,56 @@
+# The hallway Nest (unfr0zen firmware, over MQTT) in Apple Home: a fan that tells
+# the truth, and a picker for the sensor it heats and cools by. See SETUP.md,
+# section 9, for what to share through HomeKit Bridge.
+
+homeassistant:
+  customize:
+    # HomeKit Bridge gives a thermostat with fan modes a fan of its own, which it
+    # shows as on in any mode but off, and running whenever the boiler does. With
+    # no modes listed it leaves that fan out. climate.set_fan_mode still works.
+    climate.nestlocal_09aa01af212009sm_thermostat:
+      fan_modes: []
+
+template:
+  - fan:
+      # On while the AC or the fan timer runs the blower, never for the boiler.
+      # Turning it on runs it for the thermostat's Fan timer duration. Turning it
+      # off stops the timer; the AC keeps the blower for as long as it cools.
+      - name: House fan
+        unique_id: hallway_house_fan
+        default_entity_id: fan.house_fan
+        availability: "{{ has_value('climate.nestlocal_09aa01af212009sm_thermostat') }}"
+        state: >-
+          {{ is_state_attr('climate.nestlocal_09aa01af212009sm_thermostat', 'fan_mode', 'on')
+             or state_attr('climate.nestlocal_09aa01af212009sm_thermostat', 'hvac_action')
+                in ['cooling', 'fan'] }}
+        turn_on:
+          - action: climate.set_fan_mode
+            target:
+              entity_id: climate.nestlocal_09aa01af212009sm_thermostat
+            data:
+              fan_mode: "on"
+        turn_off:
+          - action: climate.set_fan_mode
+            target:
+              entity_id: climate.nestlocal_09aa01af212009sm_thermostat
+            data:
+              fan_mode: auto
+
+  - select:
+      # The thermostat's own picker, without the serial numbers in its names.
+      # The options are fixed so HomeKit Bridge finds them when it starts.
+      - name: Hallway temperature sensor
+        unique_id: hallway_temperature_sensor
+        default_entity_id: select.hallway_temperature_sensor
+        icon: mdi:home-thermometer
+        availability: "{{ has_value('select.nestlocal_09aa01af212009sm_paired_sensor') }}"
+        options: "{{ ['Living Room', 'Bedroom', 'Backplate'] }}"
+        state: "{{ states('select.nestlocal_09aa01af212009sm_paired_sensor').split(' [')[0] }}"
+        select_option:
+          - action: select.select_option
+            target:
+              entity_id: select.nestlocal_09aa01af212009sm_paired_sensor
+            data:
+              option: >-
+                {{ {'Living Room': 'Living Room [18B430C214C818D5]',
+                    'Bedroom': 'Bedroom [18B430C25DDBE400]'}.get(option, option) }}
