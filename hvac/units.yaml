@@ -59,7 +59,7 @@ units:
 
   # Weil-McLain's rating for a Gold size 3 with a 0.85 x 45 B nozzle at 140 PSI.
   - name: Boiler
-    thermostat: climate.hallway_hallway_thermostat
+    thermostat: climate.nestlocal_09aa01af212009sm_thermostat # Nest on unfr0zen firmware, over MQTT
     counts: [heating]
     fuel: oil
     uses: 0.95 gal/h
@@ -70,7 +70,7 @@ units:
   # EER counts the indoor blower, so the air handler in the attic is included.
   # Plate: 208/230 V, compressor RLA 10.7 A, fan FLA 0.7 A.
   - name: Central AC
-    thermostat: climate.hallway_hallway_thermostat
+    thermostat: climate.nestlocal_09aa01af212009sm_thermostat # Nest on unfr0zen firmware, over MQTT
     counts: [cooling]
     fuel: electricity
     uses: 2.1 kW

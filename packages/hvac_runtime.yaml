@@ -152,14 +152,14 @@ template:
         default_entity_id: binary_sensor.boiler_calling
         device_class: running
         state: >-
-          {% set action = state_attr('climate.hallway_hallway_thermostat', 'hvac_action') %}
+          {% set action = state_attr('climate.nestlocal_09aa01af212009sm_thermostat', 'hvac_action') %}
           {{ none if action is none else action in ['heating'] }}
       - name: Central AC calling
         unique_id: hvac_central_ac_calling
         default_entity_id: binary_sensor.central_ac_calling
         device_class: running
         state: >-
-          {% set action = state_attr('climate.hallway_hallway_thermostat', 'hvac_action') %}
+          {% set action = state_attr('climate.nestlocal_09aa01af212009sm_thermostat', 'hvac_action') %}
           {{ none if action is none else action in ['cooling'] }}
       - name: Shed AC calling
         unique_id: hvac_shed_ac_calling
